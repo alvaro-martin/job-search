@@ -1,12 +1,11 @@
 """Sixth node: an LLM reads each page and fills in a structured job posting.
 
 It only extracts facts. Deciding whether a job passes your dealbreakers is the job of the
-next nodes. The system prompt is a text file you can replace (JOBAGENT_EXTRACT_PROMPT).
+next nodes. The system prompt comes from prompt_store.py: you can edit it in the Prompts tab
+of the UI.
 """
 
-import os
 from datetime import date
-from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
@@ -14,6 +13,7 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger
+from prompt_store import load_prompt
 from schemas.job import JobExtraction, JobPosting
 from schemas.search_hit import RejectedHit
 from state import State
@@ -23,11 +23,6 @@ log = get_logger(__name__)
 
 # The model is in the settings (see settings.py).
 MAX_CONCURRENCY = 5  # how many pages are read by the LLM at the same time
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv(
-        "JOBAGENT_EXTRACT_PROMPT", Path(__file__).parent / "prompts" / "extract_job_system.txt"
-    )
-)
 
 HUMAN_TEMPLATE = """Today's date: {today}
 Page URL: {url}
@@ -38,7 +33,7 @@ Page text:
 
 def build_prompt() -> ChatPromptTemplate:
     # SystemMessage is not treated as a template, so the prompt file can contain any characters.
-    system = SystemMessage(content=SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip())
+    system = SystemMessage(content=load_prompt("extract"))
     return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
 
 

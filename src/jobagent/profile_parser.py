@@ -7,10 +7,9 @@ Steps:
 
 The redaction is best-effort: it removes what can be recognized by pattern. Your name and
 street address are NOT removed, because they can't be recognized reliably.
-The system prompt is a text file you can replace (JOBAGENT_PARSE_PROMPT).
+The system prompt comes from prompt_store.py: you can edit it in the Prompts tab of the UI.
 """
 
-import os
 import re
 from datetime import date
 from pathlib import Path
@@ -22,6 +21,7 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from pypdf import PdfReader
 
+from prompt_store import load_prompt
 from schemas.user_profile import ProfileDraft
 
 load_dotenv()
@@ -29,11 +29,6 @@ load_dotenv()
 # The model is in the settings (see settings.py), under models.parse.
 MAX_CHARS = 30_000  # a CV is far shorter; this only guards against huge files
 MIN_PDF_CHARS = 100  # less text than this means the PDF is probably a scan (images)
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv(
-        "JOBAGENT_PARSE_PROMPT", Path(__file__).parent / "prompts" / "parse_profile_system.txt"
-    )
-)
 
 HUMAN_TEMPLATE = """Today's date: {today}
 
@@ -98,7 +93,7 @@ def redact_contact_data(text: str) -> str:
 # ----------------------------- 3. text -> draft profile ---------------
 def build_prompt() -> ChatPromptTemplate:
     # SystemMessage is not treated as a template, so the prompt file can contain any characters.
-    system = SystemMessage(content=SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip())
+    system = SystemMessage(content=load_prompt("parse"))
     return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
 
 

@@ -5,11 +5,8 @@ computed here, in plain code, with fixed weights, so scores are consistent and e
 can be explained. Aspects the job doesn't give information about are left out of the average.
 
 Also checks your free-text dealbreaker notes, which plain code cannot evaluate.
-The system prompt is a text file you can replace (JOBAGENT_SCORE_PROMPT).
+The system prompt comes from prompt_store.py: you can edit it in the Prompts tab of the UI.
 """
-
-import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
@@ -17,6 +14,7 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger, log_rejected
+from prompt_store import load_prompt
 from schemas.score import JobScore, ScoredJob
 from schemas.search_hit import RejectedHit
 from state import State
@@ -26,10 +24,6 @@ log = get_logger(__name__)
 
 # The model, the minimum score and the weights are in the settings (see settings.py).
 MAX_CONCURRENCY = 5
-
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv("JOBAGENT_SCORE_PROMPT", Path(__file__).parent / "prompts" / "score_job_system.txt")
-)
 
 HUMAN_TEMPLATE = """Candidate profile:
 {profile}
@@ -45,7 +39,7 @@ Job:
 
 
 def build_prompt() -> ChatPromptTemplate:
-    system = SystemMessage(content=SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip())
+    system = SystemMessage(content=load_prompt("score"))
     return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
 
 
