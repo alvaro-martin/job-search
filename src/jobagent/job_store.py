@@ -2,16 +2,21 @@
 
 One row per job, identified by job_id(url). The file is data/jobs.db (never commit it).
 The history of the runs is in the same file (see run_history.py).
+
+first_seen and last_seen are the machine's local time, written as YYYY-MM-DD HH:MM:SS (the same
+format as the run history), so that several runs on the same day can be told apart.
+Rows saved by older versions only have the date (YYYY-MM-DD): they are still read and sorted
+correctly, they just do not know the time.
 """
 
 import sqlite3
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
 from enum import StrEnum
 from pathlib import Path
 
 from paths import DB_PATH
+from run_history import now_text
 from schemas.job import JobPosting
 from schemas.score import JobScore
 from schemas.search_hit import SearchHit
@@ -33,8 +38,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     id           TEXT PRIMARY KEY,   -- hash of the normalized URL
     url          TEXT NOT NULL,
     title        TEXT NOT NULL,
-    first_seen   TEXT NOT NULL,      -- YYYY-MM-DD
-    last_seen    TEXT NOT NULL,      -- YYYY-MM-DD
+    first_seen   TEXT NOT NULL,      -- YYYY-MM-DD HH:MM:SS (older rows: YYYY-MM-DD)
+    last_seen    TEXT NOT NULL,      -- YYYY-MM-DD HH:MM:SS (older rows: YYYY-MM-DD)
     status       TEXT NOT NULL,
     score        INTEGER,            -- 0-100, empty if the job was rejected before scoring
     reason       TEXT,               -- why it was rejected, or the one-sentence fit summary
@@ -136,7 +141,7 @@ class JobStore:
 
         Returns how many jobs were new.
         """
-        today = date.today().isoformat()
+        now = now_text()  # one moment for the whole batch
         ids = {job_id(r.hit.url) for r in records}
         already_known = self.seen_ids(ids)
         rows = [
@@ -144,8 +149,8 @@ class JobStore:
                 job_id(r.hit.url),
                 r.hit.url,
                 (r.job.title if r.job and r.job.title else r.hit.title),
-                today,
-                today,
+                now,
+                now,
                 r.status.value,
                 r.score,
                 r.reason,
