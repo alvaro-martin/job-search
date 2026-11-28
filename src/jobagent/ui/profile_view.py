@@ -1,9 +1,11 @@
 """Profile screen: upload a CV, add notes, let the AI draft a profile, review it, save it.
 
-The saved file (data/profile.json) is what the whole pipeline runs on.
+The profile can be edited in two ways, with the same validation and the same Save: a form,
+or the raw JSON. The saved file (data/profile.json) is what the whole pipeline runs on.
 """
 
 import io
+import json
 import re
 
 import pandas as pd
@@ -56,6 +58,39 @@ def format_errors(error: ValidationError) -> list[str]:
     return [" → ".join(str(p) for p in e["loc"]) + f": {e['msg']}" for e in error.errors()]
 
 
+class ProfileJsonError(ValueError):
+    """The JSON text can't be saved as a profile. `messages` has one readable line per problem."""
+
+    def __init__(self, messages: list[str]):
+        super().__init__("\n".join(messages))
+        self.messages = messages
+
+
+def draft_to_json(draft: ProfileDraft) -> str:
+    """The text shown in the JSON editor. Same layout as the saved file."""
+    return draft.model_dump_json(indent=2)
+
+
+def profile_from_json(text: str) -> UserProfile:
+    """Turn the text of the JSON editor into a profile the pipeline can run on.
+
+    Raises ProfileJsonError, with messages written for the UI, if the text is not valid JSON
+    or is not a valid profile (a typo in a field name, a wrong option, no target role...).
+    """
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ProfileJsonError([f"Not valid JSON: {e.msg} (line {e.lineno}, column {e.colno})"]) from e
+    if not isinstance(data, dict):
+        raise ProfileJsonError(
+            ['The top level must be an object { ... } with "profile", "preferences" and "dealbreakers".']
+        )
+    try:
+        return UserProfile.model_validate(data)
+    except ValidationError as e:
+        raise ProfileJsonError(format_errors(e)) from e
+
+
 def load_saved_draft() -> tuple[ProfileDraft, str | None]:
     """The saved profile as an editable draft (or an empty one), plus an error message if any."""
     if not PROFILE_PATH.exists():
@@ -75,6 +110,8 @@ def init_state() -> None:
         st.session_state.load_error = error
         # Widget keys include this number. Bumping it recreates every widget with new values.
         st.session_state.version = 0
+        # Same idea for the JSON editor: bumping it rewrites the text box from the draft.
+        st.session_state.json_version = 0
 
 
 def analyze(uploaded, notes: str) -> None:
@@ -91,6 +128,7 @@ def analyze(uploaded, notes: str) -> None:
         return
     st.session_state.draft = draft
     st.session_state.version += 1
+    st.session_state.json_version += 1
     st.success("Draft created. Review and edit it below, then save.")
 
 
@@ -211,7 +249,66 @@ def edit_form() -> None:
         return
     user.save(PROFILE_PATH)
     st.session_state.draft = ProfileDraft.model_validate(user.model_dump(mode="json"))
+    st.session_state.json_version += 1  # the JSON tab (drawn after this form) shows what was saved
     st.success(f"Profile saved to {PROFILE_PATH}")
+
+
+# ----------------------------- JSON editor -----------------------------
+def json_key() -> str:
+    return f"profile_json_{st.session_state.json_version}"
+
+
+# The buttons run BEFORE the page is redrawn, which is the only moment a widget's value can be
+# replaced from code. The result is shown by json_editor through a "flash" message.
+def save_json_clicked() -> None:
+    try:
+        user = profile_from_json(st.session_state[json_key()])
+        user.save(PROFILE_PATH)
+    except ProfileJsonError as e:
+        st.session_state.json_flash = (
+            "error",
+            "Not saved. Fix this and press Save again:\n\n" + "\n".join(f"- {m}" for m in e.messages),
+        )
+        return  # the text box keeps what was typed, so nothing is lost
+    except OSError as e:
+        st.session_state.json_flash = ("error", f"Could not write the file: {e}")
+        return
+    st.session_state.draft = ProfileDraft.model_validate(user.model_dump(mode="json"))
+    st.session_state.version += 1  # the form shows the new values
+    st.session_state.json_version += 1  # the text box shows the saved text
+    st.session_state.json_flash = ("success", f"Saved to {PROFILE_PATH}. The next run will use it.")
+
+
+def discard_json_clicked() -> None:
+    st.session_state.pop(json_key(), None)
+    st.session_state.json_version += 1  # a new text box, filled again from the draft
+    st.session_state.json_flash = ("success", "Your edits were discarded.")
+
+
+def json_editor() -> None:
+    original = draft_to_json(st.session_state.draft)
+
+    flash = st.session_state.pop("json_flash", None)
+    if flash:
+        kind, message = flash
+        (st.success if kind == "success" else st.error)(message)
+
+    st.caption(
+        "The whole profile as JSON. Change what you need and press Save: the file is checked "
+        "first, and nothing is written if something is wrong. It shows the last saved or "
+        "AI-drafted version, so changes in the Form tab that you have not saved are not here."
+    )
+    typed = st.text_area(
+        "Profile JSON", value=original, height=520, key=json_key(), label_visibility="collapsed"
+    )
+    if typed.replace("\r\n", "\n").strip() != original.strip():
+        st.caption(":orange[You have changes that are not saved yet.]")
+    save_column, discard_column, _ = st.columns([1, 2, 6])
+    save_column.button("Save profile", type="primary", key="profile_json_save", on_click=save_json_clicked)
+    discard_column.button(
+        "Discard edits", key="profile_json_discard", on_click=discard_json_clicked,
+        help="Throws away what you typed and goes back to the last saved or AI-drafted version.",
+    )
 
 
 def render() -> None:
@@ -235,8 +332,15 @@ def render() -> None:
 
     st.divider()
     st.subheader("2. Review and edit")
-    st.caption("This replaces the form with the AI's draft when you press Analyze. Nothing is saved until you press Save.")
-    edit_form()
+    st.caption(
+        "Edit with the form or directly as JSON. Pressing Analyze replaces both with the AI's "
+        "draft. Nothing is saved until you press Save."
+    )
+    tab_form, tab_json = st.tabs(["Form", "JSON"])
+    with tab_form:
+        edit_form()
+    with tab_json:  # drawn after the form on purpose: a form save refreshes the JSON text
+        json_editor()
 
     with st.expander("Saved profile (JSON)"):
         if PROFILE_PATH.exists():
