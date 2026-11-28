@@ -1,4 +1,9 @@
-"""Run tab: check the setup, run the pipeline with live progress, show the result."""
+"""Run tab: check the setup, edit the search settings, run the pipeline with live progress,
+show the result.
+
+The settings you edit here are saved to data/config.toml (see config_store.py), the same file
+the command line reads. A run always uses the saved file.
+"""
 
 from dataclasses import asdict
 from datetime import datetime
@@ -6,10 +11,13 @@ from pathlib import Path
 
 import streamlit as st
 
+import config_store
+from config_store import WEIGHT_NAMES, WEIGHTS_TOTAL
 from graph import NODES, load_initial_state
+from paths import CONFIG_PATH
 from run_history import RunTrigger
 from runner import SETUP_STEP, PipelineError, run_pipeline
-from settings import ConfigError, load_settings
+from settings import ConfigError, Settings, load_settings
 from setup_check import check_keys
 
 # The graph is a straight line, so these are the steps in order.
@@ -36,7 +44,32 @@ COUNTER_LABELS = {
 }
 
 
+TIME_RANGES = ["day", "week", "month"]  # the settings also accept "year": see time_range_options
+RANGE_DAYS = {"day": 1, "week": 7, "month": 30, "year": 365}
+WEIGHT_LABELS = {
+    "role": "Role",
+    "stack": "Stack",
+    "experience": "Experience",
+    "logistics": "Logistics",
+    "salary": "Salary",
+}
+
+
 # ----------------------------- helpers (no Streamlit) ------------------
+def time_range_options(current: str) -> list[str]:
+    """day, week, month. A value already in the file (such as year) is kept, not replaced."""
+    return TIME_RANGES if current in TIME_RANGES else [*TIME_RANGES, current]
+
+
+def weights_status(total: int) -> tuple[bool, str]:
+    """(is it valid, the line to show) for the weights' total."""
+    if total == WEIGHTS_TOTAL:
+        return True, f":green[Total: {total} / {WEIGHTS_TOTAL}]"
+    gap = abs(WEIGHTS_TOTAL - total)
+    word = "missing" if total < WEIGHTS_TOTAL else "too many"
+    return False, f":red[Total: {total} / {WEIGHTS_TOTAL}: {gap} {word}. They must add up to {WEIGHTS_TOTAL} to save.]"
+
+
 def describe(node: str, before: dict, after: dict) -> str:
     """One short line on what a step just did, from the state before and after it."""
     newly_rejected = len(after["rejected"]) - len(before["rejected"])
@@ -60,6 +93,120 @@ def describe(node: str, before: dict, after: dict) -> str:
     if node == "write_report":
         return "done"
     return ""
+
+
+# ----------------------------- settings editor -------------------------
+def cfg_key(name: str) -> str:
+    return f"cfg_{name}_{st.session_state.get('cfg_version', 0)}"
+
+
+# The buttons run BEFORE the page is redrawn, which is the only moment a widget's value can be
+# replaced from code. The result is shown by settings_editor through a "flash" message.
+def save_settings_clicked() -> None:
+    typed = {name: st.session_state.get(cfg_key(name)) for name in config_store.FIELDS}
+    try:
+        if any(value is None for value in typed.values()):
+            raise ConfigError("Fill in every field before saving.")
+        config_store.save_settings(config_store.with_values(load_settings(), typed))
+    except ConfigError as e:
+        st.session_state.cfg_flash = ("error", f"Not saved. {e}")
+        return
+    st.session_state.cfg_flash = ("success", f"Saved to {CONFIG_PATH}. The next run will use it.")
+
+
+def discard_settings_clicked() -> None:
+    for name in config_store.FIELDS:
+        st.session_state.pop(cfg_key(name), None)
+    st.session_state.cfg_version += 1  # new widgets, filled again from the saved file
+    st.session_state.cfg_flash = ("success", "Your edits were discarded.")
+
+
+def settings_editor(saved: Settings) -> None:
+    st.session_state.setdefault("cfg_version", 0)
+    values = config_store.editable_values(saved)
+
+    flash = st.session_state.pop("cfg_flash", None)
+    if flash:
+        kind, message = flash
+        (st.success if kind == "success" else st.error)(message)
+
+    with st.expander("Search settings", expanded=True):
+        st.caption(
+            f"Saved to {CONFIG_PATH.name} when you press Save. A run uses the saved values."
+        )
+        c1, c2, c3 = st.columns(3)
+        options = time_range_options(values["time_range"])
+        time_range = c1.selectbox(
+            "Time range", options, index=options.index(values["time_range"]), key=cfg_key("time_range"),
+            help="How far back the search looks.",
+        )
+        results = c2.number_input(
+            "Results per query", min_value=1, max_value=20, step=1, value=values["results_per_query"],
+            key=cfg_key("results_per_query"), help="Results the search returns for each query (1 to 20).",
+        )
+        queries = c3.number_input(
+            "Max queries", min_value=1, max_value=20, step=1, value=values["max_queries"],
+            key=cfg_key("max_queries"), help="Search queries per run (1 to 20). Each one costs search credits.",
+        )
+        c4, c5, c6 = st.columns(3)
+        max_age = c4.number_input(
+            "Max age of a job (days)", min_value=1, step=1, value=values["max_age_days"],
+            key=cfg_key("max_age_days"),
+            help="Jobs posted longer ago than this are rejected after their page is read.",
+        )
+        pages = c5.number_input(
+            "Max pages to read (recommended 20 to 30)", min_value=1, step=1, value=values["max_pages"],
+            key=cfg_key("max_pages"),
+            help="Pages downloaded and read per run. It bounds the search and AI cost.",
+        )
+        min_score = c6.number_input(
+            "Minimum score", min_value=0, max_value=100, step=1, value=values["min_score"],
+            key=cfg_key("min_score"), help="Jobs scoring below this (0 to 100) are rejected.",
+        )
+
+        if results is not None and queries is not None:
+            ceiling = int(results) * int(queries)
+            st.caption(
+                f"Up to {ceiling} search results per run ({queries} queries × {results} results). "
+                "At most that many pages can be read, and fewer after duplicates and jobs already seen."
+            )
+        if time_range in RANGE_DAYS and max_age is not None and max_age < RANGE_DAYS[time_range]:
+            st.caption(
+                f":orange[Max age is shorter than the time range ({time_range}): the search can return "
+                "jobs that are then rejected for being too old, after their page was already read.]"
+            )
+
+        st.markdown("**Score weights**")
+        st.caption(
+            "How much each aspect counts in a job's total score. They must add up to "
+            f"{WEIGHTS_TOTAL}."
+        )
+        columns = st.columns(len(WEIGHT_NAMES))
+        weights = {}
+        for column, name in zip(columns, WEIGHT_NAMES, strict=True):
+            weights[name] = column.number_input(
+                WEIGHT_LABELS[name], min_value=0, max_value=WEIGHTS_TOTAL, step=1,
+                value=values[name], key=cfg_key(name),
+            )
+        total = sum(w or 0 for w in weights.values())
+        valid, status = weights_status(total)
+        st.markdown(status)
+
+        typed = {
+            "time_range": time_range, "results_per_query": results, "max_queries": queries,
+            "max_age_days": max_age, "max_pages": pages, "min_score": min_score, **weights,
+        }
+        if typed != values:
+            st.caption(":orange[You have changes that are not saved yet. A run uses the saved values.]")
+        save_column, discard_column, _ = st.columns([1, 2, 6])
+        save_column.button(
+            "Save settings", type="primary", key="cfg_save", on_click=save_settings_clicked,
+            disabled=not valid,
+        )
+        discard_column.button(
+            "Discard edits", key="cfg_discard", on_click=discard_settings_clicked,
+            help="Throws away what you typed and goes back to the saved values.",
+        )
 
 
 # ----------------------------- screen ----------------------------------
@@ -134,6 +281,7 @@ def render() -> None:
         return
     checks = check_keys(settings)
     show_setup(checks)
+    settings_editor(settings)
 
     state, problem = None, None
     try:
