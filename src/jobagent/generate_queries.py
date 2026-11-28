@@ -5,7 +5,6 @@ Run from anywhere, for example from the project root:
 """
 
 import json
-import os
 from pathlib import Path
 from typing import TypedDict
 
@@ -17,6 +16,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from logs import get_logger
+from prompt_store import load_prompt
 from schemas.schemas import Dealbreakers, Preferences, Profile
 from settings import Settings, load_settings
 
@@ -24,11 +24,7 @@ load_dotenv()  # reads API keys from a .env file
 log = get_logger(__name__)
 
 # The model and the number of queries are in the settings (see settings.py).
-# The system prompt lives in a plain text file so anyone can replace it.
-# Point JOBAGENT_QUERY_PROMPT to your own file to use a different prompt.
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv("JOBAGENT_QUERY_PROMPT", Path(__file__).parent / "prompts" / "generate_queries_system.txt")
-)
+# The system prompt comes from prompt_store.py: you can edit it in the Prompts tab of the UI.
 # Path relative to THIS file, so it works no matter where you run the command from
 PROFILE_PATH = Path(__file__).parent / "data" / "profile.json"
 
@@ -63,7 +59,7 @@ Dealbreakers (never mention these):
 
 
 def load_system_prompt() -> str:
-    return SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip()
+    return load_prompt("query")
 
 
 def build_prompt() -> ChatPromptTemplate:
