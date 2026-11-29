@@ -1,5 +1,9 @@
 """First node of the graph: turn the user's preferences into search queries for Tavily.
 
+If the state already has queries (the Run tab lets you generate them, look at them and edit
+them before the run), the node keeps them and does not ask the model. A run started from the
+command line has none, so it generates them as always.
+
 Run from anywhere, for example from the project root:
     python src/jobagent/generate_queries.py
 """
@@ -37,7 +41,7 @@ class State(TypedDict):
     profile: Profile
     preferences: Preferences
     dealbreakers: Dealbreakers
-    queries: list[str]  # filled by this node
+    queries: list[str]  # filled by this node, unless it already has some (then they are kept)
 
 
 # ----------------------------- LLM output ------------------------------
@@ -88,23 +92,50 @@ def clean_queries(queries: list[str], limit: int) -> list[str]:
     return result[:limit]
 
 
+def parse_queries(text: str) -> list[str]:
+    """Queries typed one per line: stripped, without empty lines or repeats (ignoring case).
+
+    Unlike clean_queries there is no cap, so the caller can tell the user there are too many.
+    """
+    lines = text.splitlines()
+    return clean_queries(lines, len(lines))
+
+
 # ----------------------------- the node --------------------------------
-def generate_queries(state: State) -> dict:
-    """Read preferences + dealbreakers from the state, return the new queries."""
-    settings = state["settings"]
+def request_queries(
+    settings: Settings, preferences: Preferences, dealbreakers: Dealbreakers
+) -> list[str]:
+    """Ask the model for the queries (one LLM call). Cleaned, at most max_queries.
+
+    The node below uses it, and so does the Run tab when you press "Generate queries".
+    """
     max_queries = settings.search.max_queries
     result = build_chain(settings.models.query).invoke(
         {
             "max_queries": max_queries,
-            "preferences": state["preferences"].model_dump_json(indent=2, exclude_none=True),
-            "dealbreakers": state["dealbreakers"].model_dump_json(indent=2, exclude_none=True),
+            "preferences": preferences.model_dump_json(indent=2, exclude_none=True),
+            "dealbreakers": dealbreakers.model_dump_json(indent=2, exclude_none=True),
         }
     )
     queries = clean_queries(result.queries, max_queries)
     log.info("%d search queries generated", len(queries))
     for query in queries:
         log.debug("query: %s", query)
-    return {"queries": queries}
+    return queries
+
+
+def generate_queries(state: State) -> dict:
+    """Keep the queries already in the state, or else ask the model for new ones."""
+    settings = state["settings"]
+    given = clean_queries(state.get("queries") or [], settings.search.max_queries)
+    if given:
+        log.info("%d search queries were given, the model was not asked", len(given))
+        for query in given:
+            log.debug("query: %s", query)
+        return {"queries": given}
+    return {
+        "queries": request_queries(settings, state["preferences"], state["dealbreakers"])
+    }
 
 
 # ----------------------------- the graph -------------------------------
