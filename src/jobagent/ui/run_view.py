@@ -7,6 +7,10 @@ the command line reads. A run always uses the saved file.
 The job boards (domains) are listed with a checkbox each. Adding or removing one is written to
 config.toml at once. The checkboxes are only for the next run: they are not saved anywhere, and
 the command line always searches every board in the file.
+
+The search queries can be generated, looked at and edited before a run. They live only in this
+session (st.session_state): they are not written to any file, they are used by the next run
+and cleared when it finishes. Without them, the run asks the model for the queries as usual.
 """
 
 from dataclasses import asdict
@@ -17,12 +21,16 @@ import streamlit as st
 
 import config_store
 from config_store import WEIGHT_NAMES, WEIGHTS_TOTAL
+from generate_queries import parse_queries, request_queries
 from graph import NODES, load_initial_state
+from logs import get_logger
 from paths import CONFIG_PATH
 from run_history import RunTrigger
 from runner import SETUP_STEP, PipelineError, run_pipeline
 from settings import ConfigError, Settings, load_settings
 from setup_check import check_keys
+
+log = get_logger(__name__)
 
 # The graph is a straight line, so these are the steps in order.
 NODE_LABELS = {
@@ -74,12 +82,33 @@ def weights_status(total: int) -> tuple[bool, str]:
     return False, f":red[Total: {total} / {WEIGHTS_TOTAL}: {gap} {word}. They must add up to {WEIGHTS_TOTAL} to save.]"
 
 
+def queries_problem(count: int, limit: int) -> str | None:
+    """Why `count` queries can't be saved (they cost search credits, so there is a cap), or None."""
+    if count == 0:
+        return "Write at least one query."
+    if count > limit:
+        return (
+            f"{count} queries, but Max queries is {limit}. "
+            f"Remove {count - limit}, or raise Max queries."
+        )
+    return None
+
+
+def profile_basis(state: dict) -> tuple[str, str]:
+    """What the queries are made from. If it changes, the queries on screen are out of date."""
+    return (
+        state["preferences"].model_dump_json(exclude_none=True),
+        state["dealbreakers"].model_dump_json(exclude_none=True),
+    )
+
+
 def describe(node: str, before: dict, after: dict) -> str:
     """One short line on what a step just did, from the state before and after it."""
     newly_rejected = len(after["rejected"]) - len(before["rejected"])
     min_score = after["settings"].score.min_score
     if node == "generate_queries":
-        return f"{len(after['queries'])} queries"
+        kept = " (the ones you saved, the model was not asked)" if before["queries"] else ""
+        return f"{len(after['queries'])} queries{kept}"
     if node == "search_jobs":
         return f"{len(after['hits'])} results"
     if node == "deduplicate":
@@ -295,6 +324,124 @@ def domains_picker(saved: Settings) -> list[str]:
     return selected
 
 
+# ----------------------------- search queries --------------------------
+# The queries are kept in st.session_state only. "run_queries" is the list the next run will
+# use (None: there is none, and the run asks the model). Like the job boards, the buttons that
+# only change the session run BEFORE the page is redrawn and show their result through a
+# "flash" message (queries_flash).
+def edit_queries_clicked() -> None:
+    st.session_state.queries_text = "\n".join(st.session_state.get("run_queries") or [])
+    st.session_state.queries_editing = True
+
+
+def save_queries_clicked(limit: int) -> None:
+    queries = parse_queries(st.session_state.get("queries_text", ""))
+    problem = queries_problem(len(queries), limit)
+    if problem:
+        st.session_state.queries_flash = ("error", f"Not saved. {problem}")
+        return
+    st.session_state.run_queries = queries
+    st.session_state.queries_editing = False
+    st.session_state.queries_flash = ("success", "Queries saved. The next run will use them.")
+
+
+def cancel_queries_clicked() -> None:
+    st.session_state.queries_editing = False
+
+
+def discard_queries_clicked() -> None:
+    st.session_state.run_queries = None
+    st.session_state.queries_editing = False
+    st.session_state.queries_flash = ("success", "Queries discarded. The run will generate new ones.")
+
+
+def generate_queries_now(settings: Settings, state: dict) -> None:
+    """Ask the model for queries (one AI call) and keep them for the next run."""
+    with st.spinner("Generating the queries..."):
+        try:
+            queries = request_queries(settings, state["preferences"], state["dealbreakers"])
+        except Exception as e:  # a missing key, no network, a model error...
+            log.exception("could not generate the queries")
+            st.session_state.queries_flash = ("error", f"Could not generate the queries: {e}")
+        else:
+            if queries:
+                st.session_state.run_queries = queries
+                st.session_state.run_queries_basis = profile_basis(state)
+                st.session_state.queries_flash = (
+                    "success", f"{len(queries)} queries generated. Edit them if you want, then run."
+                )
+            else:
+                st.session_state.queries_flash = ("error", "The model returned no usable queries.")
+    st.rerun()  # draw the page again with the new queries
+
+
+def queries_panel(settings: Settings, state: dict | None) -> tuple[list[str], bool]:
+    """Show, generate and edit the queries of the next run.
+
+    Returns (the saved queries, or [] if there are none; whether they are being edited now).
+    """
+    limit = settings.search.max_queries
+    queries = list(st.session_state.get("run_queries") or [])
+    editing = bool(st.session_state.get("queries_editing"))
+
+    flash = st.session_state.pop("queries_flash", None)
+    if flash:
+        kind, message = flash
+        (st.success if kind == "success" else st.error)(message)
+
+    with st.expander("Search queries", expanded=True):
+        st.caption(
+            "Optional. Generate the queries to look at them, edit them if you want, and the next "
+            "run uses them as they are (no AI call for the queries). They are kept only while "
+            "this page is open and are cleared when the run finishes. Without them, the run "
+            "generates its own."
+        )
+
+        if editing:
+            text = st.text_area(
+                "One query per line", key="queries_text", height=300,
+                help="Empty lines and repeated queries are dropped when you save.",
+            )
+            typed = parse_queries(text)
+            problem = queries_problem(len(typed), limit)
+            st.markdown(f":red[{problem}]" if problem else f":green[{len(typed)} / {limit} queries]")
+            save_column, cancel_column, _ = st.columns([1, 1, 6])
+            save_column.button(
+                "Save queries", type="primary", key="queries_save",
+                on_click=save_queries_clicked, args=(limit,), disabled=problem is not None,
+            )
+            cancel_column.button("Cancel", key="queries_cancel", on_click=cancel_queries_clicked)
+            return queries, True
+
+        if not queries:
+            st.write("No queries yet.")
+            if st.button("Generate queries", key="queries_generate", disabled=state is None):
+                generate_queries_now(settings, state)
+            return [], False
+
+        st.code("\n".join(queries), language=None, line_numbers=True, wrap_lines=True)
+        st.markdown(f":green[{len(queries)} / {limit} queries]" if len(queries) <= limit else
+                    f":orange[{len(queries)} queries, but Max queries is now {limit}: only the "
+                    f"first {limit} will be used.]")
+        if state is not None and st.session_state.get("run_queries_basis") != profile_basis(state):
+            st.caption(
+                ":orange[Your profile changed after these queries were made. They are used as "
+                "they are. Press Generate again to make new ones.]"
+            )
+        edit_column, again_column, discard_column, _ = st.columns([1, 2, 1, 5])
+        edit_column.button("Edit", key="queries_edit", on_click=edit_queries_clicked)
+        if again_column.button(
+            "Generate again", key="queries_again", disabled=state is None,
+            help="Asks the model again (one AI call) and replaces these queries.",
+        ):
+            generate_queries_now(settings, state)
+        discard_column.button(
+            "Discard", key="queries_discard", on_click=discard_queries_clicked,
+            help="Throws these queries away. The run will generate its own.",
+        )
+    return queries, False
+
+
 # ----------------------------- screen ----------------------------------
 def show_setup(checks: list[dict]) -> None:
     missing = [c for c in checks if c["status"] == "missing"]
@@ -307,7 +454,8 @@ def show_setup(checks: list[dict]) -> None:
         st.caption("Keys are read from your .env file. They are never shown here.")
 
 
-def execute(state: dict) -> None:
+def execute(state: dict) -> bool:
+    """Run the pipeline with live progress. True if it finished, False if it failed."""
     steps = list(NODES)  # the steps, in running order
     progress = st.progress(0.0)
     done, seen = 0, set()
@@ -330,7 +478,7 @@ def execute(state: dict) -> None:
             st.error(f"The run stopped during \"{NODE_LABELS.get(e.step, e.step)}\": "
                      f"{e.cause}\n\nNothing was saved, so you can fix the problem and run again. "
                      "The run is recorded in Jobs > History.")
-            return
+            return False
         if "save_jobs" not in seen:  # this step changes nothing, so it may not report
             status.write(f"✓ {NODE_LABELS['save_jobs']}")
         status.update(label="Run complete", state="complete", expanded=False)
@@ -340,6 +488,7 @@ def execute(state: dict) -> None:
         "report_path": result.report_path,
         "finished_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
+    return True
 
 
 def show_last_run() -> None:
@@ -383,12 +532,20 @@ def render() -> None:
         roles = ", ".join(state["preferences"].target_roles)
         st.write(f"The run will use your saved profile. Target roles: **{roles}**")
 
+    queries_slot = st.empty()  # emptied when a run finishes, because its queries are used up
+    with queries_slot.container():
+        queries, editing = queries_panel(settings, state)
+
     max_pages = settings.fetch.max_pages
+    searches = settings.search.max_queries
+    if queries:
+        searches = min(len(queries), searches)
+    ai_for_queries = "" if queries else "1 for the queries, then "
     st.info(
-        f"A run makes up to {settings.search.max_queries} searches over {len(selected)} job "
+        f"A run makes up to {searches} searches over {len(selected)} job "
         f"boards, downloads up to {max_pages} "
-        f"pages and makes up to {2 * max_pages + 1} AI calls (1 for the queries, then up to "
-        f"{max_pages} to read pages and {max_pages} to score them). "
+        f"pages and makes up to {2 * max_pages + (0 if queries else 1)} AI calls "
+        f"({ai_for_queries}up to {max_pages} to read pages and {max_pages} to score them). "
         "It takes a few minutes."
     )
     st.caption(
@@ -399,8 +556,22 @@ def render() -> None:
 
     if not selected:
         st.warning("Tick at least one job board above to run.")
-    ready = problem is None and bool(selected) and not any(c["status"] == "missing" for c in checks)
+    if editing:
+        st.warning("Save or cancel the edit of the queries before running.")
+    ready = (
+        problem is None and bool(selected) and not editing
+        and not any(c["status"] == "missing" for c in checks)
+    )
     if st.button("Run now", type="primary", disabled=not ready):
-        # The ticked boards are used for this run only: the file is not touched.
-        execute({**state, "settings": config_store.with_domains(settings, selected)})
+        # The ticked boards and the saved queries are used for this run only: nothing is written.
+        run_state = {
+            **state,
+            "settings": config_store.with_domains(settings, selected),
+            "queries": queries,  # [] when there are none: the run then generates its own
+        }
+        if execute(run_state):
+            st.session_state.run_queries = None  # used up: the next run starts fresh
+            st.session_state.run_queries_basis = None
+            if queries:
+                queries_slot.caption("The queries of that run were used and cleared.")
     show_last_run()

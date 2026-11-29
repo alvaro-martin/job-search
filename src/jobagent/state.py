@@ -14,7 +14,7 @@ class State(TypedDict):
     profile: Profile
     preferences: Preferences
     dealbreakers: Dealbreakers
-    queries: list[str]  # filled by generate_queries
+    queries: list[str]  # filled by generate_queries, which keeps queries that are already here
     hits: list[SearchHit]  # filled by search_jobs (may contain duplicates)
     unique_hits: list[SearchHit]  # filled by deduplicate (jobs not seen before)
     candidates: list[SearchHit]  # filled by filter_by_title: still in the race

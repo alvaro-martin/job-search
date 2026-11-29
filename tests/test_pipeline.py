@@ -171,6 +171,17 @@ def test_every_node_uses_its_settings(fakes):
     assert "score >= 60" in Path(final["report_path"]).read_text(encoding="utf-8")
 
 
+def test_queries_already_in_the_state_are_searched_and_the_model_is_not_asked(fakes):
+    tavily, models_used = fakes
+    state = make_state(make_settings())
+    state["queries"] = ["my own query", "another one", "cut by max_queries"]  # max_queries is 2
+    final = build_graph().invoke(state)
+
+    assert final["queries"] == ["my own query", "another one"]
+    assert [call["query"] for call in tavily.searches] == ["my own query", "another one"]
+    assert "query" not in models_used  # the query model was never built, let alone called
+
+
 def test_a_lower_min_score_keeps_more_jobs(fakes):
     final = build_graph().invoke(make_state(make_settings(min_score=30)))
     assert len(final["scored_jobs"]) == 3
