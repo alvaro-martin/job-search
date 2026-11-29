@@ -7,12 +7,17 @@ import pytest
 from config_store import (
     FIELDS,
     WEIGHT_NAMES,
+    add_domain,
+    clean_domain,
     editable_values,
+    remove_domain,
+    save_domains,
     save_settings,
     update_text,
+    with_domains,
     with_values,
 )
-from settings import ConfigError, Settings, load_settings
+from settings import DEFAULT_DOMAINS, ConfigError, Settings, load_settings
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = PROJECT_ROOT / "src" / "jobagent" / "data" / "config.example.toml"
@@ -202,3 +207,159 @@ def test_an_unwritable_place_is_reported_not_raised_as_oserror(tmp_path):
 
 def test_weight_names_match_the_settings():
     assert set(WEIGHT_NAMES) == set(Settings().score.weights.model_dump())
+
+
+# ----------------------------- the job board domains -------------------
+@pytest.mark.parametrize(
+    "typed, expected",
+    [
+        ("gupy.io", "gupy.io"),
+        ("  Gupy.IO  ", "gupy.io"),
+        ("https://www.Gupy.io/vagas?x=1", "www.gupy.io"),
+        ("http://trampos.co", "trampos.co"),
+        ("br.indeed.com/jobs#top", "br.indeed.com"),
+    ],
+)
+def test_a_typed_domain_is_cleaned(typed, expected):
+    assert clean_domain(typed) == expected
+
+
+@pytest.mark.parametrize("typed", ["", "   ", "gupy", "two words.com", "a..b", "https://", "site.com:8080"])
+def test_something_that_is_not_a_domain_is_refused(typed):
+    with pytest.raises(ConfigError):
+        clean_domain(typed)
+
+
+def test_with_domains_changes_only_the_domains_and_not_the_file(config):
+    before = config.read_text(encoding="utf-8")
+    current = load_settings(config)
+    run = with_domains(current, ["gupy.io", "trampos.co"])
+    assert run.search.domains == ["gupy.io", "trampos.co"]
+    assert run.fetch == current.fetch and run.models == current.models
+    assert run.search.max_queries == current.search.max_queries
+    assert config.read_text(encoding="utf-8") == before  # a ticked list is for one run only
+
+
+def test_with_domains_refuses_an_empty_list_and_bad_names():
+    with pytest.raises(ConfigError, match="at least one"):
+        with_domains(Settings(), [])
+    with pytest.raises(ConfigError, match="can't be used"):
+        with_domains(Settings(), ["https://gupy.io/vagas"])
+
+
+def test_adding_a_domain_changes_one_line_of_the_example(config):
+    before = config.read_text(encoding="utf-8").splitlines()
+    assert add_domain("https://Catho.com.br/vagas", config) == "catho.com.br"
+    after = config.read_text(encoding="utf-8").splitlines()
+    closing = before.index("]")  # the end of the domains list
+    assert after == [*before[:closing], '    "catho.com.br",', *before[closing:]]
+
+
+def test_added_domain_is_loaded_and_the_rest_is_untouched(config):
+    original = load_settings(config)
+    add_domain("catho.com.br", config)
+    saved = load_settings(config)
+    assert saved.search.domains == [*original.search.domains, "catho.com.br"]
+    assert with_domains(original, saved.search.domains) == saved  # nothing else changed
+    assert "# Models, one per step" in config.read_text(encoding="utf-8")
+
+
+def test_a_domain_that_is_already_there_is_refused(config):
+    with pytest.raises(ConfigError, match="already in the list"):
+        add_domain("GUPY.io", config)
+
+
+def test_removing_a_domain(config):
+    original = load_settings(config)
+    remove_domain("trampos.co", config)
+    saved = load_settings(config)
+    assert saved.search.domains == [d for d in original.search.domains if d != "trampos.co"]
+    assert with_domains(original, saved.search.domains) == saved
+    assert "# Models, one per step" in config.read_text(encoding="utf-8")
+
+
+def test_removing_a_domain_that_is_not_there_is_refused(config):
+    with pytest.raises(ConfigError, match="not in the list"):
+        remove_domain("nope.com", config)
+
+
+def test_the_last_domain_cannot_be_removed(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[search]\ndomains = ["only.com"]\n', encoding="utf-8")
+    with pytest.raises(ConfigError, match="last job board"):
+        remove_domain("only.com", path)
+    assert load_settings(path).search.domains == ["only.com"]
+
+
+def test_save_domains_removes_repeats_and_refuses_an_empty_list(config):
+    assert save_domains(["a.com", "A.com", "b.com"], config) == ["a.com", "b.com"]
+    assert load_settings(config).search.domains == ["a.com", "b.com"]
+    with pytest.raises(ConfigError, match="at least one"):
+        save_domains([], config)
+
+
+def test_comments_next_to_the_domains_survive(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text(
+        '[search]\ndomains = [\n    "gupy.io",  # my favourite [best]\n    "trampos.co",\n]  # my boards\n'
+        "max_queries = 3\n",
+        encoding="utf-8",
+    )
+    remove_domain("trampos.co", path)
+    add_domain("a.com", path)
+    text = path.read_text(encoding="utf-8")
+    assert '"gupy.io",  # my favourite [best]' in text
+    assert "]  # my boards" in text
+    loaded = load_settings(path)
+    assert loaded.search.domains == ["gupy.io", "a.com"] and loaded.search.max_queries == 3
+
+
+def test_a_domains_list_on_one_line_is_handled(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[search]\ndomains = ["a.com", "b.com"]\nmax_queries = 3\n', encoding="utf-8")
+    add_domain("c.com", path)
+    loaded = load_settings(path)
+    assert loaded.search.domains == ["a.com", "b.com", "c.com"] and loaded.search.max_queries == 3
+
+
+def test_a_missing_domains_list_is_added_with_the_defaults_and_the_new_domain(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[search]\ntime_range = "day"\n\n[models]\nquery = "openai:a"\n', encoding="utf-8")
+    add_domain("x.com", path)
+    loaded = load_settings(path)
+    assert loaded.search.domains == [*DEFAULT_DOMAINS, "x.com"]
+    assert loaded.search.time_range == "day" and loaded.models.query == "openai:a"
+
+
+def test_a_missing_file_is_created_when_a_domain_is_added(tmp_path):
+    path = tmp_path / "data" / "config.toml"
+    add_domain("x.com", path)
+    assert load_settings(path).search.domains == [*DEFAULT_DOMAINS, "x.com"]
+
+
+def test_saving_the_same_domains_twice_gives_the_same_file(config):
+    domains = load_settings(config).search.domains
+    save_domains(domains, config)
+    once = config.read_text(encoding="utf-8")
+    save_domains(domains, config)
+    assert config.read_text(encoding="utf-8") == once
+
+
+def test_domains_in_an_unusual_layout_are_refused_and_the_file_is_left_alone(tmp_path):
+    path = tmp_path / "config.toml"
+    original = 'search.domains = ["a.com"]\n'  # dotted key: valid TOML, but not editable in place
+    path.write_text(original, encoding="utf-8")
+    with pytest.raises(ConfigError, match="can't update safely"):
+        add_domain("b.com", path)
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_no_temporary_file_is_left_behind_by_a_domain_change(config):
+    add_domain("catho.com.br", config)
+    assert [p.name for p in config.parent.iterdir()] == ["config.toml"]
+
+
+def test_saving_the_run_settings_keeps_the_domains_that_were_just_added(config):
+    add_domain("catho.com.br", config)
+    save_settings(settings_from(config, max_pages=25), config)
+    assert "catho.com.br" in load_settings(config).search.domains

@@ -3,6 +3,10 @@ show the result.
 
 The settings you edit here are saved to data/config.toml (see config_store.py), the same file
 the command line reads. A run always uses the saved file.
+
+The job boards (domains) are listed with a checkbox each. Adding or removing one is written to
+config.toml at once. The checkboxes are only for the next run: they are not saved anywhere, and
+the command line always searches every board in the file.
 """
 
 from dataclasses import asdict
@@ -209,6 +213,88 @@ def settings_editor(saved: Settings) -> None:
         )
 
 
+# ----------------------------- job boards ------------------------------
+BOARDS_PER_ROW = 3
+
+
+def use_key(domain: str) -> str:
+    """Session key of the checkbox of a job board. Not saved: it only lives in this session."""
+    return f"run_use_{domain}"
+
+
+# Like the settings buttons, these run BEFORE the page is redrawn, and show their result
+# through a "flash" message (domain_flash).
+def add_domain_clicked() -> None:
+    try:
+        domain = config_store.add_domain(st.session_state.get("domain_new", ""))
+    except ConfigError as e:
+        st.session_state.domain_flash = ("error", f"Not added. {e}")
+        return
+    st.session_state.pop(use_key(domain), None)  # a new board starts ticked
+    st.session_state.domain_flash = ("success", f"Added {domain} to {CONFIG_PATH.name}.")
+
+
+def remove_domain_clicked(domain: str) -> None:
+    try:
+        config_store.remove_domain(domain)
+    except ConfigError as e:
+        st.session_state.domain_flash = ("error", f"Not removed. {e}")
+        return
+    st.session_state.pop(use_key(domain), None)
+    st.session_state.domain_flash = ("success", f"Removed {domain} from {CONFIG_PATH.name}.")
+
+
+def select_domains_clicked(domains: list[str], checked: bool) -> None:
+    for domain in domains:
+        st.session_state[use_key(domain)] = checked
+
+
+def domains_picker(saved: Settings) -> list[str]:
+    """Show the job boards of config.toml, each with a checkbox. Returns the ticked ones."""
+    domains = saved.search.domains
+
+    flash = st.session_state.pop("domain_flash", None)
+    if flash:
+        kind, message = flash
+        (st.success if kind == "success" else st.error)(message)
+
+    with st.expander("Job boards", expanded=True):
+        st.caption(
+            f"Tick the boards this run will search. Add and Remove (✕) are saved to "
+            f"{CONFIG_PATH.name} at once. The ticks are only for the next run and are not saved."
+        )
+        selected = []
+        for first in range(0, len(domains), BOARDS_PER_ROW):
+            columns = st.columns([5, 1] * BOARDS_PER_ROW)
+            for n, domain in enumerate(domains[first : first + BOARDS_PER_ROW]):
+                st.session_state.setdefault(use_key(domain), True)
+                if columns[2 * n].checkbox(domain, key=use_key(domain)):
+                    selected.append(domain)
+                columns[2 * n + 1].button(
+                    "✕", key=f"run_remove_{domain}", type="tertiary",
+                    on_click=remove_domain_clicked, args=(domain,),
+                    help=f"Remove {domain} from {CONFIG_PATH.name}.",
+                )
+
+        all_column, none_column, count_column = st.columns([1, 1, 6], vertical_alignment="center")
+        all_column.button(
+            "Select all", key="run_select_all", on_click=select_domains_clicked, args=(domains, True)
+        )
+        none_column.button(
+            "Select none", key="run_select_none", on_click=select_domains_clicked, args=(domains, False)
+        )
+        count_column.write(f"**{len(selected)} of {len(domains)}** job boards will be searched.")
+
+        with st.form("domain_add", clear_on_submit=True, border=False):
+            text_column, button_column, _ = st.columns([3, 1, 5], vertical_alignment="bottom")
+            text_column.text_input(
+                "Add a job board", key="domain_new", placeholder="example.com",
+                help="A bare domain, like gupy.io. A full address is shortened to its domain.",
+            )
+            button_column.form_submit_button("Add", on_click=add_domain_clicked)
+    return selected
+
+
 # ----------------------------- screen ----------------------------------
 def show_setup(checks: list[dict]) -> None:
     missing = [c for c in checks if c["status"] == "missing"]
@@ -282,6 +368,7 @@ def render() -> None:
     checks = check_keys(settings)
     show_setup(checks)
     settings_editor(settings)
+    selected = domains_picker(settings)
 
     state, problem = None, None
     try:
@@ -298,7 +385,8 @@ def render() -> None:
 
     max_pages = settings.fetch.max_pages
     st.info(
-        f"A run makes up to {settings.search.max_queries} searches, downloads up to {max_pages} "
+        f"A run makes up to {settings.search.max_queries} searches over {len(selected)} job "
+        f"boards, downloads up to {max_pages} "
         f"pages and makes up to {2 * max_pages + 1} AI calls (1 for the queries, then up to "
         f"{max_pages} to read pages and {max_pages} to score them). "
         "It takes a few minutes."
@@ -309,7 +397,10 @@ def render() -> None:
         "It is listed as interrupted in Jobs > History."
     )
 
-    ready = problem is None and not any(c["status"] == "missing" for c in checks)
+    if not selected:
+        st.warning("Tick at least one job board above to run.")
+    ready = problem is None and bool(selected) and not any(c["status"] == "missing" for c in checks)
     if st.button("Run now", type="primary", disabled=not ready):
-        execute(state)
+        # The ticked boards are used for this run only: the file is not touched.
+        execute({**state, "settings": config_store.with_domains(settings, selected)})
     show_last_run()
