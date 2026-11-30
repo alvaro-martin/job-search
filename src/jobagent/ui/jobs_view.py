@@ -1,5 +1,5 @@
-"""Jobs tab: browse everything in the database, see the details of a job, read past reports
-and see the history of the runs."""
+"""Jobs tab: browse everything in the database, follow your applications, see the details of a
+job, read past reports and see the history of the runs."""
 
 from datetime import datetime
 from pathlib import Path
@@ -8,10 +8,19 @@ import pandas as pd
 import streamlit as st
 
 import write_report
-from job_store import JobStore, StoredJob
+from job_store import ApplicationStatus, JobStore, StoredJob
 from run_history import RunHistory, RunRecord
 from schemas.score import JobScore
 from text_match import normalize_text
+
+
+# What you see in the Application column, and the value saved in the database for each one.
+APPLICATION_LABELS = {
+    ApplicationStatus.PENDING: "Pending",
+    ApplicationStatus.APPLIED: "Applied",
+    ApplicationStatus.NOT_A_MATCH: "Not a good match",
+}
+LABEL_TO_APPLICATION = {label: status for status, label in APPLICATION_LABELS.items()}
 
 
 # ----------------------------- helpers (no Streamlit) ------------------
@@ -20,8 +29,16 @@ def safe_link(url: str) -> str | None:
     return url if url.lower().startswith(("http://", "https://")) else None
 
 
-def job_matches(job: StoredJob, statuses: list[str], min_score: int, query: str) -> bool:
+def job_matches(
+    job: StoredJob,
+    statuses: list[str],
+    min_score: int,
+    query: str,
+    applications: list[ApplicationStatus] | None = None,
+) -> bool:
     if job.status not in statuses:
+        return False
+    if applications is not None and job.application_status not in applications:
         return False
     if min_score > 0 and (job.score is None or job.score < min_score):
         return False  # jobs rejected before scoring have no score
@@ -39,6 +56,7 @@ def to_dataframe(jobs: list[StoredJob]) -> pd.DataFrame:
         [
             {
                 "Score": j.score,
+                "Application": APPLICATION_LABELS[j.application_status],
                 "Status": j.status,
                 "Title": j.title,
                 "Company": j.job.company if j.job else None,
@@ -50,6 +68,20 @@ def to_dataframe(jobs: list[StoredJob]) -> pd.DataFrame:
             for j in jobs
         ]
     ).astype({"Score": "float64"})
+
+
+def changed_applications(jobs: list[StoredJob], edited: pd.DataFrame) -> dict[str, ApplicationStatus]:
+    """Which jobs got a different Application in the edited table: {job id: new status}.
+
+    `jobs` are the rows that were shown, in the same order as the table. The edited table keeps
+    the row numbers of the original one, so this still works if you sort by a column.
+    """
+    changes = {}
+    for position, label in edited["Application"].items():
+        status = LABEL_TO_APPLICATION.get(label)
+        if status is not None and status != jobs[position].application_status:
+            changes[jobs[position].id] = status
+    return changes
 
 
 def duration_text(started: str, finished: str | None) -> str:
@@ -100,7 +132,10 @@ def show_details(j: StoredJob) -> None:
     if link:
         st.link_button("Open the posting", link)
     score = "-" if j.score is None else j.score
-    st.write(f"**Status:** {j.status} · **Score:** {score} · **First seen:** {j.first_seen}")
+    st.write(
+        f"**Application:** {APPLICATION_LABELS[j.application_status]} · **Status:** {j.status} · "
+        f"**Score:** {score} · **First seen:** {j.first_seen}"
+    )
     if j.reason:
         st.write(f"**{'Why it was rejected' if j.status == 'rejected' else 'Why it fits'}:** {j.reason}")
 
@@ -144,33 +179,61 @@ def render_jobs() -> None:
         return
 
     present = sorted({j.status for j in jobs})
-    c1, c2, c3 = st.columns([2, 1, 2])
+    c1, c2, c3, c4 = st.columns([2, 2, 1, 2])
     statuses = c1.multiselect(
         "Status", present, default=[s for s in present if s != "rejected"] or present, key="jobs_status"
     )
-    min_score = c2.slider("Minimum score", 0, 100, 0, key="jobs_min_score")
-    query = c3.text_input("Search (title, company, stack, reason)", key="jobs_query")
+    application_labels = c2.multiselect(
+        "Application", list(LABEL_TO_APPLICATION), default=list(LABEL_TO_APPLICATION),
+        key="jobs_application",
+    )
+    min_score = c3.slider("Minimum score", 0, 100, 0, key="jobs_min_score")
+    query = c4.text_input("Search (title, company, stack, reason)", key="jobs_query")
 
-    shown = [j for j in jobs if job_matches(j, statuses, min_score, query)]
-    st.caption(f"{len(shown)} of {len(jobs)} jobs. Click a row to see its details.")
+    applications = [LABEL_TO_APPLICATION[label] for label in application_labels]
+    shown = [j for j in jobs if job_matches(j, statuses, min_score, query, applications)]
+    st.caption(
+        f"{len(shown)} of {len(jobs)} jobs. Change the Application column to keep track of what "
+        "you did with each job."
+    )
     if not shown:
         st.info("No job matches these filters.")
         return
 
-    # The table key changes with the filters, so a selection never points at the wrong row.
-    table_key = f"jobs_table_{abs(hash((tuple(statuses), min_score, query)))}"
-    event = st.dataframe(
-        to_dataframe(shown), hide_index=True, key=table_key,
-        on_select="rerun", selection_mode="single-row",
+    # The table key changes with the filters AND with the saved applications, so the edits the
+    # table remembers never point at the wrong row after a save.
+    state = tuple((j.id, j.application_status) for j in shown)
+    table_key = f"jobs_table_{abs(hash((tuple(statuses), tuple(applications), min_score, query, state)))}"
+    table = to_dataframe(shown)
+    edited = st.data_editor(
+        table, hide_index=True, key=table_key,
+        disabled=[column for column in table.columns if column != "Application"],
         column_config={
             "Score": st.column_config.ProgressColumn("Score", min_value=0, max_value=100, format="%d"),
+            "Application": st.column_config.SelectboxColumn(
+                "Application", options=list(LABEL_TO_APPLICATION), required=True,
+                help="Pending: still to check. Applied: you already applied. "
+                     "Not a good match: you looked at it and it is not for you.",
+            ),
             "Link": st.column_config.LinkColumn("Link", display_text="Open"),
         },
     )
-    rows = event.selection.rows
-    if rows and rows[0] < len(shown):
+    changes = changed_applications(shown, edited)
+    if changes:
+        with JobStore() as store:
+            for stored_id, status in changes.items():
+                store.set_application_status(stored_id, status)
+        st.rerun()
+
+    by_id = {j.id: j for j in shown}
+    chosen = st.selectbox(
+        "See the details of a job", list(by_id), index=None, key="jobs_details",
+        placeholder="Choose a job",
+        format_func=lambda job_id: f"{by_id[job_id].title} ({APPLICATION_LABELS[by_id[job_id].application_status]})",
+    )
+    if chosen:
         st.divider()
-        show_details(shown[rows[0]])
+        show_details(by_id[chosen])
 
 
 def render_reports() -> None:

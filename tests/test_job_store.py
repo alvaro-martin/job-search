@@ -1,4 +1,5 @@
-"""Tests for job_store.py: first_seen and last_seen carry the date AND the time."""
+"""Tests for job_store.py: first_seen and last_seen carry the date AND the time, and every job
+has an application status (pending by default) that only you change."""
 
 import re
 import sqlite3
@@ -6,7 +7,7 @@ import sqlite3
 import pytest
 
 import job_store
-from job_store import JobRecord, JobStatus, JobStore
+from job_store import ApplicationStatus, JobRecord, JobStatus, JobStore
 from schemas.search_hit import SearchHit
 
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
@@ -93,3 +94,71 @@ def test_rows_saved_with_only_a_date_by_older_versions_still_work(db_path, clock
     ]
     old = next(job for job in jobs if job.id == "old")
     assert old.first_seen == "2026-11-28"  # the old value is kept as it was
+
+
+# ----------------------------- application status ----------------------
+def test_a_new_job_starts_as_pending(db_path):
+    with JobStore(db_path) as store:
+        store.save_records([record("https://example.com/jobs/1")])
+        (job,) = store.all_jobs()
+    assert job.application_status == ApplicationStatus.PENDING
+
+
+def test_the_application_status_can_be_changed_and_is_remembered(db_path):
+    with JobStore(db_path) as store:
+        store.save_records([record("https://example.com/jobs/1"), record("https://example.com/jobs/2")])
+        first, second = store.all_jobs()
+        store.set_application_status(first.id, ApplicationStatus.APPLIED)
+        store.set_application_status(second.id, ApplicationStatus.NOT_A_MATCH)
+
+    with JobStore(db_path) as store:  # a fresh connection: it was really saved
+        statuses = {job.id: job.application_status for job in store.all_jobs()}
+    assert statuses == {
+        first.id: ApplicationStatus.APPLIED,
+        second.id: ApplicationStatus.NOT_A_MATCH,
+    }
+
+
+def test_the_application_status_survives_a_later_run_that_finds_the_job_again(db_path):
+    with JobStore(db_path) as store:
+        store.save_records([record("https://example.com/jobs/1")])
+        (job,) = store.all_jobs()
+        store.set_application_status(job.id, ApplicationStatus.APPLIED)
+        store.save_records([record("https://example.com/jobs/1")])
+        (job,) = store.all_jobs()
+    assert job.application_status == ApplicationStatus.APPLIED
+
+
+def test_a_database_without_the_column_gets_it_and_old_jobs_are_pending(db_path):
+    conn = sqlite3.connect(db_path)
+    with conn:  # the table as an older version created it
+        conn.execute(
+            "CREATE TABLE jobs (id TEXT PRIMARY KEY, url TEXT NOT NULL, title TEXT NOT NULL, "
+            "first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, status TEXT NOT NULL, "
+            "score INTEGER, reason TEXT, job_json TEXT, details_json TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO jobs (id, url, title, first_seen, last_seen, status, score) "
+            "VALUES ('old', 'https://example.com/jobs/old', 'Old job', "
+            "'2026-11-28', '2026-11-28', 'new', 50)"
+        )
+    conn.close()
+
+    with JobStore(db_path) as store:
+        (job,) = store.all_jobs()
+        store.set_application_status(job.id, ApplicationStatus.APPLIED)
+        (job,) = store.all_jobs()
+    assert job.application_status == ApplicationStatus.APPLIED
+
+
+def test_an_unknown_saved_application_status_is_read_as_pending(db_path):
+    with JobStore(db_path) as store:
+        store.save_records([record("https://example.com/jobs/1")])
+    conn = sqlite3.connect(db_path)
+    with conn:
+        conn.execute("UPDATE jobs SET application_status = 'something-else'")
+    conn.close()
+
+    with JobStore(db_path) as store:
+        (job,) = store.all_jobs()
+    assert job.application_status == ApplicationStatus.PENDING

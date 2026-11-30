@@ -33,6 +33,14 @@ class JobStatus(StrEnum):
     BAD = "bad"  # you marked it as a bad match
 
 
+class ApplicationStatus(StrEnum):
+    """Where YOU are with a job. It is separate from JobStatus, which says what the agent did."""
+
+    PENDING = "pending"  # not looked at yet (the default for every job)
+    APPLIED = "applied"  # you already applied
+    NOT_A_MATCH = "not_a_match"  # you looked at it and it is not a good match
+
+
 CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS jobs (
     id           TEXT PRIMARY KEY,   -- hash of the normalized URL
@@ -44,14 +52,22 @@ CREATE TABLE IF NOT EXISTS jobs (
     score        INTEGER,            -- 0-100, empty if the job was rejected before scoring
     reason       TEXT,               -- why it was rejected, or the one-sentence fit summary
     job_json     TEXT,               -- the extracted job (JobPosting), if we got that far
-    details_json TEXT                -- the score per aspect (JobScore), if it was scored
+    details_json TEXT,               -- the score per aspect (JobScore), if it was scored
+    application_status TEXT NOT NULL DEFAULT 'pending'  -- pending / applied / not_a_match (you set it)
 )
 """
 
 # Columns added after the first version. Databases created earlier get them automatically.
-ADDED_COLUMNS = {"score": "INTEGER", "reason": "TEXT", "job_json": "TEXT", "details_json": "TEXT"}
+ADDED_COLUMNS = {
+    "score": "INTEGER",
+    "reason": "TEXT",
+    "job_json": "TEXT",
+    "details_json": "TEXT",
+    "application_status": "TEXT NOT NULL DEFAULT 'pending'",  # old jobs start as pending
+}
 
-# If the job already exists we only refresh last_seen: nothing else is overwritten here.
+# If the job already exists we only refresh last_seen: nothing else is overwritten here
+# (so the application_status you chose is never lost when a later run finds the job again).
 UPSERT = """
 INSERT INTO jobs (id, url, title, first_seen, last_seen, status, score, reason, job_json, details_json)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -85,6 +101,7 @@ class StoredJob:
     reason: str | None
     job: JobPosting | None  # None if we never got to read the page (or the saved JSON is outdated)
     details: JobScore | None
+    application_status: ApplicationStatus = ApplicationStatus.PENDING
 
 
 def _parse(model, raw: str | None):
@@ -95,6 +112,14 @@ def _parse(model, raw: str | None):
         return model.model_validate_json(raw)
     except ValueError:
         return None
+
+
+def _parse_application_status(raw: str | None) -> ApplicationStatus:
+    """The saved value, or PENDING if it is empty or not one we know."""
+    try:
+        return ApplicationStatus(raw)
+    except ValueError:
+        return ApplicationStatus.PENDING
 
 
 class JobStore:
@@ -163,16 +188,24 @@ class JobStore:
             self._conn.executemany(UPSERT, rows)
         return len(ids - already_known)
 
+    def set_application_status(self, stored_id: str, status: ApplicationStatus) -> None:
+        """Record whether you applied to a job, or decided it is not a good match."""
+        with self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET application_status = ? WHERE id = ?", (status.value, stored_id)
+            )
+
     def all_jobs(self) -> list[StoredJob]:
         """Every job, best score first (jobs without a score last, newest first)."""
         rows = self._conn.execute(
-            "SELECT id, url, title, first_seen, last_seen, status, score, reason, job_json, details_json "
-            "FROM jobs ORDER BY score IS NULL, score DESC, first_seen DESC"
+            "SELECT id, url, title, first_seen, last_seen, status, score, reason, job_json, details_json, "
+            "application_status FROM jobs ORDER BY score IS NULL, score DESC, first_seen DESC"
         ).fetchall()
         return [
             StoredJob(
                 id=r[0], url=r[1], title=r[2], first_seen=r[3], last_seen=r[4], status=r[5],
                 score=r[6], reason=r[7], job=_parse(JobPosting, r[8]), details=_parse(JobScore, r[9]),
+                application_status=_parse_application_status(r[10]),
             )
             for r in rows
         ]
