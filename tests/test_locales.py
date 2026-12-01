@@ -33,7 +33,28 @@ VALUE_GROUPS = {
     "contract_type": [s.value for s in ContractType],
     "seniority": [s.value for s in Seniority],
     "aspect": list(WEIGHT_NAMES),
+    "key_status": ["found", "missing", "unknown"],  # the Setup check of the Run tab
+    "time_range": ["day", "week", "month", "year"],  # tests/test_run_view.py checks it is complete
 }
+
+# (a text, the labels it names). A text that tells you to press a button, change a column or
+# open a tab must use exactly the words that the same language shows there.
+NAMES_THE_LABELS = [
+    ("jobs.empty", ["app.tab.run"]),
+    ("jobs.history.empty", ["app.tab.run"]),
+    ("jobs.count", ["jobs.column.application"]),
+    ("jobs.application.help", [
+        "value.application_status.pending", "value.application_status.applied",
+        "value.application_status.not_a_match",
+    ]),
+    ("run.settings.ceiling", ["run.settings.max_queries", "run.settings.results_per_query"]),
+    ("run.queries.problem_too_many", ["run.settings.max_queries"]),
+    ("run.queries.count_over", ["run.settings.max_queries"]),
+    ("run.queries.basis_changed", ["run.queries.again"]),
+    ("run.estimate_caption", ["app.tab.jobs", "jobs.tab.history"]),
+    ("run.execute.failed", ["app.tab.jobs", "jobs.tab.history"]),
+    ("run.profile_missing", ["app.tab.profile"]),
+]
 
 
 def english() -> dict:
@@ -125,6 +146,18 @@ def test_a_plural_text_receives_the_number_it_depends_on():
     for key, message in english().items():
         if isinstance(message, dict):
             assert placeholders(message["other"]) & {"count", "total"}, key
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_text_names_the_labels_it_refers_to_in_its_own_language(language):
+    messages = load_messages(language)
+    for key, label_keys in NAMES_THE_LABELS:
+        for text in forms_of(messages[key]):
+            for label_key in label_keys:
+                assert messages[label_key] in text, (
+                    f"{language}: {key!r} should contain {messages[label_key]!r} "
+                    f"(the text of {label_key!r})"
+                )
 
 
 # ----------------------------- stored values ---------------------------
