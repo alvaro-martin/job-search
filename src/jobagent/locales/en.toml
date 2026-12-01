@@ -1,0 +1,151 @@
+# English: the source of truth. Every key of the interface is defined here first.
+#
+# Format (see i18n.py):
+#   "key" = "text"             a text; {name} is a placeholder, {{ and }} are literal braces
+#   "key#one" / "key#other"    a text that depends on a number (Russian: #one, #few, #many)
+#
+# Glossary: the words the other languages translate in one fixed way.
+#   job = a job posting          match = a job that reaches the minimum score
+#   score = the 0-100 number     application = what YOU did about a job
+#   pending = not looked at yet  applied = you applied
+#   not a good match = you looked at it and it is not for you
+#   run = one execution of the agent    profile = who you are and what you want
+#   report = the markdown file a run writes    history = the list of past runs
+
+# ----------------------------- app: title, language, main tabs ---------
+"app.title" = "Job Agent"
+"app.language.label" = "Language"
+"app.language.help" = "Language of the interface. Reports, logs and the texts written by the AI stay in English."
+"app.language.not_saved" = "The language was changed, but it could not be saved for the next start: {reason}"
+"app.tab.profile" = "Profile"
+"app.tab.prompts" = "Prompts"
+"app.tab.run" = "Run"
+"app.tab.jobs" = "Jobs"
+
+# ----------------------------- common ----------------------------------
+"common.label_value" = "**{label}:** {value}"
+
+# ----------------------------- display names of stored values ----------
+# The database keeps the value (new, pending, remote...). Only these names are translated.
+"value.job_status.new" = "New"
+"value.job_status.rejected" = "Rejected"
+"value.job_status.sent" = "Sent"
+"value.job_status.good" = "Good"
+"value.job_status.bad" = "Bad"
+
+"value.application_status.pending" = "Pending"
+"value.application_status.applied" = "Applied"
+"value.application_status.not_a_match" = "Not a good match"
+
+"value.run_status.running" = "Running"
+"value.run_status.success" = "Success"
+"value.run_status.failed" = "Failed"
+"value.run_status.interrupted" = "Interrupted"
+
+"value.run_trigger.ui" = "Run button"
+"value.run_trigger.cron" = "Schedule"
+"value.run_trigger.manual" = "Command line"
+
+"value.work_model.remote" = "Remote"
+"value.work_model.hybrid" = "Hybrid"
+"value.work_model.onsite" = "On-site"
+
+"value.contract_type.employee" = "Employee"
+"value.contract_type.contractor" = "Contractor"
+"value.contract_type.freelance" = "Freelance"
+"value.contract_type.internship" = "Internship"
+
+"value.seniority.intern" = "Intern"
+"value.seniority.junior" = "Junior"
+"value.seniority.mid" = "Mid-level"
+"value.seniority.senior" = "Senior"
+"value.seniority.lead" = "Lead"
+
+# The five aspects of a score (also the score weights in the Run tab)
+"value.aspect.role" = "Role"
+"value.aspect.stack" = "Stack"
+"value.aspect.experience" = "Experience"
+"value.aspect.logistics" = "Logistics"
+"value.aspect.salary" = "Salary"
+
+# ----------------------------- jobs tab --------------------------------
+"jobs.tab.jobs" = "Jobs"
+"jobs.tab.reports" = "Reports"
+"jobs.tab.history" = "History"
+
+"jobs.empty" = "No jobs yet. Run the agent first (Run tab)."
+"jobs.no_match" = "No job matches these filters."
+
+"jobs.filter.status" = "Status"
+"jobs.filter.application" = "Application"
+"jobs.filter.min_score" = "Minimum score"
+"jobs.filter.search" = "Search (title, company, stack, reason)"
+
+# The number that picks the form is the total of jobs.
+"jobs.count#one" = "{shown} of {total} job. Change the Application column to keep track of what you did with each job."
+"jobs.count#other" = "{shown} of {total} jobs. Change the Application column to keep track of what you did with each job."
+
+"jobs.application.help" = "Pending: still to check. Applied: you already applied. Not a good match: you looked at it and it is not for you."
+"jobs.link.open" = "Open"
+
+# Table headers. The table itself uses internal column names; these are only what is shown.
+"jobs.column.score" = "Score"
+"jobs.column.application" = "Application"
+"jobs.column.status" = "Status"
+"jobs.column.title" = "Title"
+"jobs.column.company" = "Company"
+"jobs.column.work_model" = "Work model"
+"jobs.column.why" = "Why"
+"jobs.column.first_seen" = "First seen"
+"jobs.column.link" = "Link"
+"jobs.column.aspect" = "Aspect"
+
+# Details of one job
+"jobs.details.select" = "See the details of a job"
+"jobs.details.placeholder" = "Choose a job"
+"jobs.details.option" = "{title} ({application})"
+"jobs.details.open_posting" = "Open the posting"
+"jobs.details.summary_line" = "**Application:** {application} · **Status:** {status} · **Score:** {score} · **First seen:** {first_seen}"
+"jobs.details.why_rejected" = "Why it was rejected"
+"jobs.details.why_fits" = "Why it fits"
+"jobs.details.aspects_caption" = "Score per aspect (empty means the posting didn't give enough information)"
+"jobs.details.no_page" = "The page was not read for this job, or its saved details are from an older version."
+"jobs.details.unverified" = "Not stated in the posting: {items}"
+"jobs.details.json" = "Everything we extracted (JSON)"
+
+"jobs.fact.company" = "Company"
+"jobs.fact.location" = "Location"
+"jobs.fact.work_model" = "Work model"
+"jobs.fact.contract" = "Contract"
+"jobs.fact.seniority" = "Seniority"
+"jobs.fact.years" = "Years required"
+"jobs.fact.salary" = "Salary"
+"jobs.fact.posted" = "Posted"
+"jobs.fact.languages" = "Languages"
+"jobs.fact.required_stack" = "Required stack"
+"jobs.fact.nice_to_have" = "Nice to have"
+"jobs.fact.summary" = "Summary"
+
+# Reports sub-tab
+"jobs.reports.empty" = "No reports yet. They are created each time you run the agent."
+"jobs.reports.select" = "Report"
+"jobs.reports.download" = "Download this report"
+
+# History sub-tab
+"jobs.history.empty" = "No runs yet. Every run is listed here, whether it was started from the Run tab or from the command line."
+"jobs.history.count#one" = "Showing {count} run. Click the row to see the details."
+"jobs.history.count#other" = "Showing the latest {count} runs, newest first. Click a row to see the details."
+"jobs.history.run_line" = "**Run {id}** · {status} · started {started} · triggered by {trigger}"
+"jobs.history.report_missing" = "The report {name} is no longer in the reports folder."
+
+"jobs.history.column.started" = "Started"
+"jobs.history.column.duration" = "Duration"
+"jobs.history.column.status" = "Status"
+"jobs.history.column.trigger" = "Trigger"
+"jobs.history.column.results" = "Results"
+"jobs.history.column.new" = "New"
+"jobs.history.column.rejected" = "Rejected"
+"jobs.history.column.matches" = "Matches"
+"jobs.history.column.retry" = "Retry"
+"jobs.history.column.report" = "Report"
+"jobs.history.column.error" = "Error"

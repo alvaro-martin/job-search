@@ -1,0 +1,145 @@
+# Русский (обращение на «вы»). Same keys as en.toml.
+# Plurals have three forms: #one (1, 21, 101), #few (2-4, 22-24) and #many (0, 5-20, 25-30).
+#
+# Глоссарий (всегда использовать эти слова):
+#   job = вакансия                  match = подходящая (вакансия, набравшая минимальную оценку)
+#   score = оценка                  application = отклик
+#   pending = не просмотрено        applied = отклик отправлен
+#   not a good match = не подходит
+#   run = запуск                    profile = профиль
+#   report = отчёт                  history = история
+#   reason / why = причина          prompt = Prompts (не переводится)
+
+# ----------------------------- app: title, language, main tabs ---------
+"app.title" = "Job Agent"
+"app.language.label" = "Язык"
+"app.language.help" = "Язык интерфейса. Отчёты, журналы и тексты, написанные ИИ, остаются на английском."
+"app.language.not_saved" = "Язык изменён, но его не удалось сохранить для следующего запуска: {reason}"
+"app.tab.profile" = "Профиль"
+"app.tab.prompts" = "Prompts"
+"app.tab.run" = "Запуск"
+"app.tab.jobs" = "Вакансии"
+
+# ----------------------------- common ----------------------------------
+"common.label_value" = "**{label}:** {value}"
+
+# ----------------------------- display names of stored values ----------
+"value.job_status.new" = "Новая"
+"value.job_status.rejected" = "Отклонена"
+"value.job_status.sent" = "Отправлена"
+"value.job_status.good" = "Хорошая"
+"value.job_status.bad" = "Плохая"
+
+"value.application_status.pending" = "Не просмотрено"
+"value.application_status.applied" = "Отклик отправлен"
+"value.application_status.not_a_match" = "Не подходит"
+
+"value.run_status.running" = "Выполняется"
+"value.run_status.success" = "Успешно"
+"value.run_status.failed" = "Ошибка"
+"value.run_status.interrupted" = "Прерван"
+
+"value.run_trigger.ui" = "Кнопка «Запустить»"
+"value.run_trigger.cron" = "По расписанию"
+"value.run_trigger.manual" = "Командная строка"
+
+"value.work_model.remote" = "Удалённо"
+"value.work_model.hybrid" = "Гибрид"
+"value.work_model.onsite" = "В офисе"
+
+"value.contract_type.employee" = "Трудовой договор"
+"value.contract_type.contractor" = "Договор подряда"
+"value.contract_type.freelance" = "Фриланс"
+"value.contract_type.internship" = "Стажировка"
+
+"value.seniority.intern" = "Стажёр"
+"value.seniority.junior" = "Джуниор"
+"value.seniority.mid" = "Миддл"
+"value.seniority.senior" = "Сеньор"
+"value.seniority.lead" = "Лид"
+
+"value.aspect.role" = "Роль"
+"value.aspect.stack" = "Стек"
+"value.aspect.experience" = "Опыт"
+"value.aspect.logistics" = "Логистика"
+"value.aspect.salary" = "Зарплата"
+
+# ----------------------------- jobs tab --------------------------------
+"jobs.tab.jobs" = "Вакансии"
+"jobs.tab.reports" = "Отчёты"
+"jobs.tab.history" = "История"
+
+"jobs.empty" = "Вакансий пока нет. Сначала запустите агента (вкладка «Запуск»)."
+"jobs.no_match" = "Ни одна вакансия не подходит под эти фильтры."
+
+"jobs.filter.status" = "Статус"
+"jobs.filter.application" = "Отклик"
+"jobs.filter.min_score" = "Минимальная оценка"
+"jobs.filter.search" = "Поиск (название, компания, стек, причина)"
+
+# После «из» стоит родительный падеж: «из 21 вакансии», «из 22 вакансий», «из 25 вакансий».
+"jobs.count#one" = "{shown} из {total} вакансии. Меняйте столбец «Отклик», чтобы отмечать, что вы сделали с каждой вакансией."
+"jobs.count#few" = "{shown} из {total} вакансий. Меняйте столбец «Отклик», чтобы отмечать, что вы сделали с каждой вакансией."
+"jobs.count#many" = "{shown} из {total} вакансий. Меняйте столбец «Отклик», чтобы отмечать, что вы сделали с каждой вакансией."
+
+"jobs.application.help" = "Не просмотрено: ещё предстоит проверить. Отклик отправлен: вы уже откликнулись. Не подходит: вы изучили вакансию, и она вам не подходит."
+"jobs.link.open" = "Открыть"
+
+"jobs.column.score" = "Оценка"
+"jobs.column.application" = "Отклик"
+"jobs.column.status" = "Статус"
+"jobs.column.title" = "Название"
+"jobs.column.company" = "Компания"
+"jobs.column.work_model" = "Формат работы"
+"jobs.column.why" = "Причина"
+"jobs.column.first_seen" = "Впервые замечена"
+"jobs.column.link" = "Ссылка"
+"jobs.column.aspect" = "Аспект"
+
+"jobs.details.select" = "Посмотреть подробности вакансии"
+"jobs.details.placeholder" = "Выберите вакансию"
+"jobs.details.option" = "{title} ({application})"
+"jobs.details.open_posting" = "Открыть вакансию"
+"jobs.details.summary_line" = "**Отклик:** {application} · **Статус:** {status} · **Оценка:** {score} · **Впервые замечена:** {first_seen}"
+"jobs.details.why_rejected" = "Почему вакансия отклонена"
+"jobs.details.why_fits" = "Почему она подходит"
+"jobs.details.aspects_caption" = "Оценка по аспектам (пусто — в вакансии недостаточно информации)"
+"jobs.details.no_page" = "Страница этой вакансии не была прочитана, или её сохранённые данные относятся к старой версии."
+"jobs.details.unverified" = "Не указано в вакансии: {items}"
+"jobs.details.json" = "Всё, что мы извлекли (JSON)"
+
+"jobs.fact.company" = "Компания"
+"jobs.fact.location" = "Местоположение"
+"jobs.fact.work_model" = "Формат работы"
+"jobs.fact.contract" = "Договор"
+"jobs.fact.seniority" = "Уровень"
+"jobs.fact.years" = "Требуемый опыт, лет"
+"jobs.fact.salary" = "Зарплата"
+"jobs.fact.posted" = "Опубликована"
+"jobs.fact.languages" = "Языки"
+"jobs.fact.required_stack" = "Обязательный стек"
+"jobs.fact.nice_to_have" = "Будет плюсом"
+"jobs.fact.summary" = "Краткое описание"
+
+"jobs.reports.empty" = "Отчётов пока нет. Они создаются при каждом запуске агента."
+"jobs.reports.select" = "Отчёт"
+"jobs.reports.download" = "Скачать этот отчёт"
+
+"jobs.history.empty" = "Запусков пока нет. Здесь перечислены все запуски — начатые на вкладке «Запуск» или из командной строки."
+"jobs.history.count#one" = "Показан {count} запуск, сначала новые. Нажмите на строку, чтобы увидеть подробности."
+"jobs.history.count#few" = "Показано {count} запуска, сначала новые. Нажмите на строку, чтобы увидеть подробности."
+"jobs.history.count#many" = "Показано {count} запусков, сначала новые. Нажмите на строку, чтобы увидеть подробности."
+"jobs.history.run_line" = "**Запуск {id}** · {status} · начат {started} · источник: {trigger}"
+"jobs.history.report_missing" = "Отчёта {name} больше нет в папке отчётов."
+
+"jobs.history.column.started" = "Начало"
+"jobs.history.column.duration" = "Длительность"
+"jobs.history.column.status" = "Статус"
+"jobs.history.column.trigger" = "Источник"
+"jobs.history.column.results" = "Результаты"
+"jobs.history.column.new" = "Новые"
+"jobs.history.column.rejected" = "Отклонённые"
+"jobs.history.column.matches" = "Подходящие"
+"jobs.history.column.retry" = "Повтор"
+"jobs.history.column.report" = "Отчёт"
+"jobs.history.column.error" = "Ошибка"

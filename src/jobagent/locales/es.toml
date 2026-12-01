@@ -1,0 +1,141 @@
+# Español (neutro de Latinoamérica, trato de "tú"). Same keys as en.toml.
+#
+# Glosario (usar siempre estas palabras):
+#   job = oferta (de empleo)        match = compatible (una oferta que alcanza la puntuación mínima)
+#   score = puntuación              application = postulación
+#   pending = pendiente             applied = postulado
+#   not a good match = no es una buena opción
+#   run = ejecución                 profile = perfil
+#   report = informe                history = historial
+#   reason / why = motivo           prompt = prompt (sin traducir)
+
+# ----------------------------- app: title, language, main tabs ---------
+"app.title" = "Job Agent"
+"app.language.label" = "Idioma"
+"app.language.help" = "Idioma de la interfaz. Los informes, los registros y los textos que escribe la IA siguen en inglés."
+"app.language.not_saved" = "Se cambió el idioma, pero no se pudo guardar para el próximo inicio: {reason}"
+"app.tab.profile" = "Perfil"
+"app.tab.prompts" = "Prompts"
+"app.tab.run" = "Ejecutar"
+"app.tab.jobs" = "Ofertas"
+
+# ----------------------------- common ----------------------------------
+"common.label_value" = "**{label}:** {value}"
+
+# ----------------------------- display names of stored values ----------
+"value.job_status.new" = "Nueva"
+"value.job_status.rejected" = "Rechazada"
+"value.job_status.sent" = "Enviada"
+"value.job_status.good" = "Buena"
+"value.job_status.bad" = "Mala"
+
+"value.application_status.pending" = "Pendiente"
+"value.application_status.applied" = "Postulado"
+"value.application_status.not_a_match" = "No es una buena opción"
+
+"value.run_status.running" = "En ejecución"
+"value.run_status.success" = "Exitosa"
+"value.run_status.failed" = "Fallida"
+"value.run_status.interrupted" = "Interrumpida"
+
+"value.run_trigger.ui" = "Botón Ejecutar"
+"value.run_trigger.cron" = "Programada"
+"value.run_trigger.manual" = "Línea de comandos"
+
+"value.work_model.remote" = "Remoto"
+"value.work_model.hybrid" = "Híbrido"
+"value.work_model.onsite" = "Presencial"
+
+"value.contract_type.employee" = "Empleado"
+"value.contract_type.contractor" = "Contratista"
+"value.contract_type.freelance" = "Freelance"
+"value.contract_type.internship" = "Pasantía"
+
+"value.seniority.intern" = "Practicante"
+"value.seniority.junior" = "Junior"
+"value.seniority.mid" = "Semi senior"
+"value.seniority.senior" = "Senior"
+"value.seniority.lead" = "Líder"
+
+"value.aspect.role" = "Rol"
+"value.aspect.stack" = "Stack"
+"value.aspect.experience" = "Experiencia"
+"value.aspect.logistics" = "Logística"
+"value.aspect.salary" = "Salario"
+
+# ----------------------------- jobs tab --------------------------------
+"jobs.tab.jobs" = "Ofertas"
+"jobs.tab.reports" = "Informes"
+"jobs.tab.history" = "Historial"
+
+"jobs.empty" = "Todavía no hay ofertas. Primero ejecuta el agente (pestaña Ejecutar)."
+"jobs.no_match" = "Ninguna oferta coincide con estos filtros."
+
+"jobs.filter.status" = "Estado"
+"jobs.filter.application" = "Postulación"
+"jobs.filter.min_score" = "Puntuación mínima"
+"jobs.filter.search" = "Buscar (puesto, empresa, stack, motivo)"
+
+"jobs.count#one" = "{shown} de {total} oferta. Cambia la columna Postulación para llevar el control de lo que hiciste con cada oferta."
+"jobs.count#other" = "{shown} de {total} ofertas. Cambia la columna Postulación para llevar el control de lo que hiciste con cada oferta."
+
+"jobs.application.help" = "Pendiente: por revisar. Postulado: ya te postulaste. No es una buena opción: la revisaste y no es para ti."
+"jobs.link.open" = "Abrir"
+
+"jobs.column.score" = "Puntuación"
+"jobs.column.application" = "Postulación"
+"jobs.column.status" = "Estado"
+"jobs.column.title" = "Puesto"
+"jobs.column.company" = "Empresa"
+"jobs.column.work_model" = "Modalidad"
+"jobs.column.why" = "Motivo"
+"jobs.column.first_seen" = "Vista por primera vez"
+"jobs.column.link" = "Enlace"
+"jobs.column.aspect" = "Aspecto"
+
+"jobs.details.select" = "Ver los detalles de una oferta"
+"jobs.details.placeholder" = "Elige una oferta"
+"jobs.details.option" = "{title} ({application})"
+"jobs.details.open_posting" = "Abrir la oferta"
+"jobs.details.summary_line" = "**Postulación:** {application} · **Estado:** {status} · **Puntuación:** {score} · **Vista por primera vez:** {first_seen}"
+"jobs.details.why_rejected" = "Por qué se rechazó"
+"jobs.details.why_fits" = "Por qué encaja"
+"jobs.details.aspects_caption" = "Puntuación por aspecto (vacío significa que la oferta no daba suficiente información)"
+"jobs.details.no_page" = "No se leyó la página de esta oferta, o sus detalles guardados son de una versión anterior."
+"jobs.details.unverified" = "No indicado en la oferta: {items}"
+"jobs.details.json" = "Todo lo que extrajimos (JSON)"
+
+"jobs.fact.company" = "Empresa"
+"jobs.fact.location" = "Ubicación"
+"jobs.fact.work_model" = "Modalidad"
+"jobs.fact.contract" = "Contrato"
+"jobs.fact.seniority" = "Nivel"
+"jobs.fact.years" = "Años requeridos"
+"jobs.fact.salary" = "Salario"
+"jobs.fact.posted" = "Publicada"
+"jobs.fact.languages" = "Idiomas"
+"jobs.fact.required_stack" = "Stack requerido"
+"jobs.fact.nice_to_have" = "Deseable"
+"jobs.fact.summary" = "Resumen"
+
+"jobs.reports.empty" = "Todavía no hay informes. Se crean cada vez que ejecutas el agente."
+"jobs.reports.select" = "Informe"
+"jobs.reports.download" = "Descargar este informe"
+
+"jobs.history.empty" = "Todavía no hay ejecuciones. Cada ejecución aparece aquí, ya sea que la hayas iniciado desde la pestaña Ejecutar o desde la línea de comandos."
+"jobs.history.count#one" = "Se muestra {count} ejecución. Haz clic en la fila para ver los detalles."
+"jobs.history.count#other" = "Se muestran las últimas {count} ejecuciones, de la más reciente a la más antigua. Haz clic en una fila para ver los detalles."
+"jobs.history.run_line" = "**Ejecución {id}** · {status} · iniciada {started} · activada por {trigger}"
+"jobs.history.report_missing" = "El informe {name} ya no está en la carpeta de informes."
+
+"jobs.history.column.started" = "Inicio"
+"jobs.history.column.duration" = "Duración"
+"jobs.history.column.status" = "Estado"
+"jobs.history.column.trigger" = "Origen"
+"jobs.history.column.results" = "Resultados"
+"jobs.history.column.new" = "Nuevas"
+"jobs.history.column.rejected" = "Rechazadas"
+"jobs.history.column.matches" = "Compatibles"
+"jobs.history.column.retry" = "Reintentar"
+"jobs.history.column.report" = "Informe"
+"jobs.history.column.error" = "Error"
