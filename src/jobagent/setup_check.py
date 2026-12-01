@@ -32,7 +32,10 @@ PROVIDER_KEYS = {
 
 def check_keys(settings: Settings) -> list[dict]:
     """Which API keys does a run need, and are they set? Never returns the keys themselves."""
+    # `needed_by` is the English text of the command line. `purpose` ("search" or "model") and
+    # `model` say the same thing without text, so the UI can translate it.
     checks = [{"name": "TAVILY_API_KEY", "needed_by": "search and page download",
+               "purpose": "search", "model": None,
                "status": "found" if os.getenv("TAVILY_API_KEY") else "missing"}]
     models = settings.models
     for model in dict.fromkeys([models.query, models.extract, models.score]):  # unique, in order
@@ -42,10 +45,11 @@ def check_keys(settings: Settings) -> list[dict]:
         if provider in PROVIDER_KEYS:
             env = PROVIDER_KEYS[provider]
             checks.append({"name": env, "needed_by": f"model {model}",
+                           "purpose": "model", "model": model,
                            "status": "found" if os.getenv(env) else "missing"})
         else:
             checks.append({"name": f"key for {model}", "needed_by": f"model {model}",
-                           "status": "unknown"})
+                           "purpose": "model", "model": model, "status": "unknown"})
     unique = {}
     for c in checks:  # two models from the same provider share one key
         unique.setdefault(c["name"], c)
