@@ -17,6 +17,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from i18n import DEFAULT_LANGUAGE, LANGUAGES
 from paths import CONFIG_PATH
 from schemas.schemas import StrictModel
 
@@ -101,11 +102,27 @@ class ModelSettings(_Section):
     parse: str = Field("openai:gpt-4o-mini", min_length=1)  # reads your CV in the Profile tab
 
 
+class UiSettings(_Section):
+    """How the interface looks. The Streamlit language selector writes `language` (see
+    config_store.save_language); the pipeline and the command line never read it."""
+
+    language: str = DEFAULT_LANGUAGE  # one of i18n.LANGUAGES: en, es, pt, de, ru
+
+    @field_validator("language")
+    @classmethod
+    def check_language(cls, language: str) -> str:
+        if language not in LANGUAGES:
+            codes = ", ".join(LANGUAGES)
+            raise ValueError(f"{language!r} is not a language of the interface; use one of {codes}")
+        return language
+
+
 class Settings(_Section):
     search: SearchSettings = Field(default_factory=SearchSettings)
     fetch: FetchSettings = Field(default_factory=FetchSettings)
     score: ScoreSettings = Field(default_factory=ScoreSettings)
     models: ModelSettings = Field(default_factory=ModelSettings)
+    ui: UiSettings = Field(default_factory=UiSettings)
 
 
 # ----------------------------- loading ---------------------------------

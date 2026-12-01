@@ -1,0 +1,142 @@
+# Deutsch (Anrede mit "du", wie in den meisten Entwickler-Tools). Same keys as en.toml.
+#
+# Glossar (immer diese Wörter verwenden):
+#   job = Stelle                     match = Treffer (eine Stelle, die die Mindestpunktzahl erreicht)
+#   score = Punktzahl                application = Bewerbung
+#   pending = offen                  applied = beworben
+#   not a good match = passt nicht
+#   run = Durchlauf                  profile = Profil
+#   report = Bericht                 history = Verlauf
+#   reason / why = Begründung        prompt = Prompt (nicht übersetzt)
+#   Tab "Run" = "Ausführen" (the verb, because it is a button-like action)
+
+# ----------------------------- app: title, language, main tabs ---------
+"app.title" = "Job Agent"
+"app.language.label" = "Sprache"
+"app.language.help" = "Sprache der Oberfläche. Berichte, Protokolle und die von der KI geschriebenen Texte bleiben auf Englisch."
+"app.language.not_saved" = "Die Sprache wurde geändert, konnte aber nicht für den nächsten Start gespeichert werden: {reason}"
+"app.tab.profile" = "Profil"
+"app.tab.prompts" = "Prompts"
+"app.tab.run" = "Ausführen"
+"app.tab.jobs" = "Stellen"
+
+# ----------------------------- common ----------------------------------
+"common.label_value" = "**{label}:** {value}"
+
+# ----------------------------- display names of stored values ----------
+"value.job_status.new" = "Neu"
+"value.job_status.rejected" = "Abgelehnt"
+"value.job_status.sent" = "Gesendet"
+"value.job_status.good" = "Gut"
+"value.job_status.bad" = "Schlecht"
+
+"value.application_status.pending" = "Offen"
+"value.application_status.applied" = "Beworben"
+"value.application_status.not_a_match" = "Passt nicht"
+
+"value.run_status.running" = "Läuft"
+"value.run_status.success" = "Erfolgreich"
+"value.run_status.failed" = "Fehlgeschlagen"
+"value.run_status.interrupted" = "Unterbrochen"
+
+"value.run_trigger.ui" = "Schaltfläche „Ausführen“"
+"value.run_trigger.cron" = "Zeitplan"
+"value.run_trigger.manual" = "Kommandozeile"
+
+"value.work_model.remote" = "Remote"
+"value.work_model.hybrid" = "Hybrid"
+"value.work_model.onsite" = "Vor Ort"
+
+"value.contract_type.employee" = "Festanstellung"
+"value.contract_type.contractor" = "Auftragnehmer"
+"value.contract_type.freelance" = "Freiberuflich"
+"value.contract_type.internship" = "Praktikum"
+
+"value.seniority.intern" = "Praktikant"
+"value.seniority.junior" = "Junior"
+"value.seniority.mid" = "Mittleres Level"
+"value.seniority.senior" = "Senior"
+"value.seniority.lead" = "Lead"
+
+"value.aspect.role" = "Rolle"
+"value.aspect.stack" = "Stack"
+"value.aspect.experience" = "Erfahrung"
+"value.aspect.logistics" = "Logistik"
+"value.aspect.salary" = "Gehalt"
+
+# ----------------------------- jobs tab --------------------------------
+"jobs.tab.jobs" = "Stellen"
+"jobs.tab.reports" = "Berichte"
+"jobs.tab.history" = "Verlauf"
+
+"jobs.empty" = "Noch keine Stellen. Führe zuerst den Agenten aus (Tab „Ausführen“)."
+"jobs.no_match" = "Keine Stelle passt zu diesen Filtern."
+
+"jobs.filter.status" = "Status"
+"jobs.filter.application" = "Bewerbung"
+"jobs.filter.min_score" = "Mindestpunktzahl"
+"jobs.filter.search" = "Suche (Titel, Unternehmen, Stack, Begründung)"
+
+"jobs.count#one" = "{shown} von {total} Stelle. Ändere die Spalte „Bewerbung“, um festzuhalten, was du mit jeder Stelle gemacht hast."
+"jobs.count#other" = "{shown} von {total} Stellen. Ändere die Spalte „Bewerbung“, um festzuhalten, was du mit jeder Stelle gemacht hast."
+
+"jobs.application.help" = "Offen: noch zu prüfen. Beworben: du hast dich schon beworben. Passt nicht: du hast die Stelle angesehen und sie ist nichts für dich."
+"jobs.link.open" = "Öffnen"
+
+"jobs.column.score" = "Punktzahl"
+"jobs.column.application" = "Bewerbung"
+"jobs.column.status" = "Status"
+"jobs.column.title" = "Titel"
+"jobs.column.company" = "Unternehmen"
+"jobs.column.work_model" = "Arbeitsmodell"
+"jobs.column.why" = "Begründung"
+"jobs.column.first_seen" = "Zuerst gesehen"
+"jobs.column.link" = "Link"
+"jobs.column.aspect" = "Aspekt"
+
+"jobs.details.select" = "Details einer Stelle ansehen"
+"jobs.details.placeholder" = "Stelle auswählen"
+"jobs.details.option" = "{title} ({application})"
+"jobs.details.open_posting" = "Stellenanzeige öffnen"
+"jobs.details.summary_line" = "**Bewerbung:** {application} · **Status:** {status} · **Punktzahl:** {score} · **Zuerst gesehen:** {first_seen}"
+"jobs.details.why_rejected" = "Warum sie abgelehnt wurde"
+"jobs.details.why_fits" = "Warum sie passt"
+"jobs.details.aspects_caption" = "Punktzahl je Aspekt (leer bedeutet: Die Anzeige enthielt nicht genug Informationen)"
+"jobs.details.no_page" = "Die Seite dieser Stelle wurde nicht gelesen, oder die gespeicherten Details stammen aus einer älteren Version."
+"jobs.details.unverified" = "In der Anzeige nicht angegeben: {items}"
+"jobs.details.json" = "Alles, was wir extrahiert haben (JSON)"
+
+"jobs.fact.company" = "Unternehmen"
+"jobs.fact.location" = "Ort"
+"jobs.fact.work_model" = "Arbeitsmodell"
+"jobs.fact.contract" = "Vertrag"
+"jobs.fact.seniority" = "Erfahrungsstufe"
+"jobs.fact.years" = "Geforderte Jahre"
+"jobs.fact.salary" = "Gehalt"
+"jobs.fact.posted" = "Veröffentlicht"
+"jobs.fact.languages" = "Sprachen"
+"jobs.fact.required_stack" = "Geforderter Stack"
+"jobs.fact.nice_to_have" = "Wünschenswert"
+"jobs.fact.summary" = "Zusammenfassung"
+
+"jobs.reports.empty" = "Noch keine Berichte. Sie werden bei jedem Durchlauf des Agenten erstellt."
+"jobs.reports.select" = "Bericht"
+"jobs.reports.download" = "Diesen Bericht herunterladen"
+
+"jobs.history.empty" = "Noch keine Durchläufe. Jeder Durchlauf wird hier aufgelistet, egal ob er im Tab „Ausführen“ oder über die Kommandozeile gestartet wurde."
+"jobs.history.count#one" = "{count} Durchlauf wird angezeigt. Klicke auf die Zeile, um die Details zu sehen."
+"jobs.history.count#other" = "Die letzten {count} Durchläufe, neueste zuerst. Klicke auf eine Zeile, um die Details zu sehen."
+"jobs.history.run_line" = "**Durchlauf {id}** · {status} · gestartet {started} · ausgelöst durch {trigger}"
+"jobs.history.report_missing" = "Der Bericht {name} ist nicht mehr im Berichtsordner."
+
+"jobs.history.column.started" = "Gestartet"
+"jobs.history.column.duration" = "Dauer"
+"jobs.history.column.status" = "Status"
+"jobs.history.column.trigger" = "Auslöser"
+"jobs.history.column.results" = "Ergebnisse"
+"jobs.history.column.new" = "Neu"
+"jobs.history.column.rejected" = "Abgelehnt"
+"jobs.history.column.matches" = "Treffer"
+"jobs.history.column.retry" = "Wiederholen"
+"jobs.history.column.report" = "Bericht"
+"jobs.history.column.error" = "Fehler"

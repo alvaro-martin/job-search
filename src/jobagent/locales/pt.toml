@@ -1,0 +1,144 @@
+# Português (variante do Brasil, tratamento por "você"). Same keys as en.toml.
+# Chosen because the default job boards and the default currency of the project are Brazilian.
+# Words that differ in Portugal (ficheiro/arquivo, transferir/baixar, equipa/equipe) were avoided
+# where a neutral wording exists; where not, the Brazilian one is used.
+#
+# Glossário (usar sempre estas palavras):
+#   job = vaga                      match = compatível (uma vaga que atinge a pontuação mínima)
+#   score = pontuação               application = candidatura
+#   pending = pendente              applied = candidatura enviada
+#   not a good match = não é uma boa opção
+#   run = execução                  profile = perfil
+#   report = relatório              history = histórico
+#   reason / why = motivo           prompt = prompt (sem tradução)
+
+# ----------------------------- app: title, language, main tabs ---------
+"app.title" = "Job Agent"
+"app.language.label" = "Idioma"
+"app.language.help" = "Idioma da interface. Os relatórios, os registros e os textos escritos pela IA continuam em inglês."
+"app.language.not_saved" = "O idioma foi alterado, mas não foi possível salvá-lo para a próxima inicialização: {reason}"
+"app.tab.profile" = "Perfil"
+"app.tab.prompts" = "Prompts"
+"app.tab.run" = "Executar"
+"app.tab.jobs" = "Vagas"
+
+# ----------------------------- common ----------------------------------
+"common.label_value" = "**{label}:** {value}"
+
+# ----------------------------- display names of stored values ----------
+"value.job_status.new" = "Nova"
+"value.job_status.rejected" = "Rejeitada"
+"value.job_status.sent" = "Enviada"
+"value.job_status.good" = "Boa"
+"value.job_status.bad" = "Ruim"
+
+"value.application_status.pending" = "Pendente"
+"value.application_status.applied" = "Candidatura enviada"
+"value.application_status.not_a_match" = "Não é uma boa opção"
+
+"value.run_status.running" = "Em execução"
+"value.run_status.success" = "Concluída"
+"value.run_status.failed" = "Com falha"
+"value.run_status.interrupted" = "Interrompida"
+
+"value.run_trigger.ui" = "Botão Executar"
+"value.run_trigger.cron" = "Agendada"
+"value.run_trigger.manual" = "Linha de comando"
+
+"value.work_model.remote" = "Remoto"
+"value.work_model.hybrid" = "Híbrido"
+"value.work_model.onsite" = "Presencial"
+
+"value.contract_type.employee" = "Empregado"
+"value.contract_type.contractor" = "Prestador de serviços"
+"value.contract_type.freelance" = "Freelancer"
+"value.contract_type.internship" = "Estágio"
+
+"value.seniority.intern" = "Estagiário"
+"value.seniority.junior" = "Júnior"
+"value.seniority.mid" = "Pleno"
+"value.seniority.senior" = "Sênior"
+"value.seniority.lead" = "Líder"
+
+"value.aspect.role" = "Cargo"
+"value.aspect.stack" = "Stack"
+"value.aspect.experience" = "Experiência"
+"value.aspect.logistics" = "Logística"
+"value.aspect.salary" = "Salário"
+
+# ----------------------------- jobs tab --------------------------------
+"jobs.tab.jobs" = "Vagas"
+"jobs.tab.reports" = "Relatórios"
+"jobs.tab.history" = "Histórico"
+
+"jobs.empty" = "Ainda não há vagas. Execute o agente primeiro (aba Executar)."
+"jobs.no_match" = "Nenhuma vaga corresponde a estes filtros."
+
+"jobs.filter.status" = "Status"
+"jobs.filter.application" = "Candidatura"
+"jobs.filter.min_score" = "Pontuação mínima"
+"jobs.filter.search" = "Buscar (cargo, empresa, stack, motivo)"
+
+"jobs.count#one" = "{shown} de {total} vaga. Altere a coluna Candidatura para acompanhar o que você fez com cada vaga."
+"jobs.count#other" = "{shown} de {total} vagas. Altere a coluna Candidatura para acompanhar o que você fez com cada vaga."
+
+"jobs.application.help" = "Pendente: ainda por revisar. Candidatura enviada: você já se candidatou. Não é uma boa opção: você analisou a vaga e ela não serve para você."
+"jobs.link.open" = "Abrir"
+
+"jobs.column.score" = "Pontuação"
+"jobs.column.application" = "Candidatura"
+"jobs.column.status" = "Status"
+"jobs.column.title" = "Cargo"
+"jobs.column.company" = "Empresa"
+"jobs.column.work_model" = "Modelo de trabalho"
+"jobs.column.why" = "Motivo"
+"jobs.column.first_seen" = "Vista pela primeira vez"
+"jobs.column.link" = "Link"
+"jobs.column.aspect" = "Aspecto"
+
+"jobs.details.select" = "Ver os detalhes de uma vaga"
+"jobs.details.placeholder" = "Escolha uma vaga"
+"jobs.details.option" = "{title} ({application})"
+"jobs.details.open_posting" = "Abrir a vaga"
+"jobs.details.summary_line" = "**Candidatura:** {application} · **Status:** {status} · **Pontuação:** {score} · **Vista pela primeira vez:** {first_seen}"
+"jobs.details.why_rejected" = "Por que foi rejeitada"
+"jobs.details.why_fits" = "Por que combina com você"
+"jobs.details.aspects_caption" = "Pontuação por aspecto (vazio significa que a vaga não deu informações suficientes)"
+"jobs.details.no_page" = "A página desta vaga não foi lida, ou os detalhes salvos são de uma versão anterior."
+"jobs.details.unverified" = "Não informado na vaga: {items}"
+"jobs.details.json" = "Tudo o que extraímos (JSON)"
+
+"jobs.fact.company" = "Empresa"
+"jobs.fact.location" = "Local"
+"jobs.fact.work_model" = "Modelo de trabalho"
+"jobs.fact.contract" = "Contrato"
+"jobs.fact.seniority" = "Nível"
+"jobs.fact.years" = "Anos exigidos"
+"jobs.fact.salary" = "Salário"
+"jobs.fact.posted" = "Publicada em"
+"jobs.fact.languages" = "Idiomas"
+"jobs.fact.required_stack" = "Stack exigida"
+"jobs.fact.nice_to_have" = "Diferenciais"
+"jobs.fact.summary" = "Resumo"
+
+"jobs.reports.empty" = "Ainda não há relatórios. Eles são criados a cada execução do agente."
+"jobs.reports.select" = "Relatório"
+"jobs.reports.download" = "Baixar este relatório"
+
+"jobs.history.empty" = "Ainda não há execuções. Cada execução aparece aqui, seja iniciada pela aba Executar ou pela linha de comando."
+"jobs.history.count#one" = "Mostrando {count} execução. Clique na linha para ver os detalhes."
+"jobs.history.count#other" = "Mostrando as últimas {count} execuções, da mais recente para a mais antiga. Clique em uma linha para ver os detalhes."
+"jobs.history.run_line" = "**Execução {id}** · {status} · iniciada em {started} · acionada por {trigger}"
+"jobs.history.report_missing" = "O relatório {name} não está mais na pasta de relatórios."
+
+"jobs.history.column.started" = "Início"
+"jobs.history.column.duration" = "Duração"
+"jobs.history.column.status" = "Status"
+"jobs.history.column.trigger" = "Origem"
+"jobs.history.column.results" = "Resultados"
+"jobs.history.column.new" = "Novas"
+"jobs.history.column.rejected" = "Rejeitadas"
+"jobs.history.column.matches" = "Compatíveis"
+"jobs.history.column.retry" = "Tentar de novo"
+"jobs.history.column.report" = "Relatório"
+"jobs.history.column.error" = "Erro"

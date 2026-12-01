@@ -1,0 +1,174 @@
+"""Tests for the language files in src/jobagent/locales/.
+
+English is the source of truth. These tests fail if a language misses a key English has, has a
+key English does not have, changes the {placeholders} of a text, or has the wrong plural forms.
+They also check that every key the UI uses exists, that no key is left unused, and that every
+value stored in the database has a display name.
+"""
+
+import ast
+import re
+from pathlib import Path
+
+import pytest
+
+import i18n
+from config_store import WEIGHT_NAMES
+from i18n import DEFAULT_LANGUAGE, LANGUAGES, LOCALES_DIR, load_messages, placeholders
+from job_store import ApplicationStatus, JobStatus
+from run_history import RunStatus, RunTrigger
+from schemas.schemas import ContractType, Seniority, WorkModel
+
+OTHER_LANGUAGES = [code for code in LANGUAGES if code != DEFAULT_LANGUAGE]
+JOBAGENT = Path(__file__).parent.parent / "src" / "jobagent"
+KEY = re.compile(r"[a-z][a-z0-9_]*(\.[a-z0-9_]+)+")
+
+# value.<group>.<value>: every value of these must have a display name (and nothing else).
+VALUE_GROUPS = {
+    "job_status": [s.value for s in JobStatus],
+    "application_status": [s.value for s in ApplicationStatus],
+    "run_status": [s.value for s in RunStatus],
+    "run_trigger": [s.value for s in RunTrigger],
+    "work_model": [s.value for s in WorkModel],
+    "contract_type": [s.value for s in ContractType],
+    "seniority": [s.value for s in Seniority],
+    "aspect": list(WEIGHT_NAMES),
+}
+
+
+def english() -> dict:
+    return load_messages(DEFAULT_LANGUAGE)
+
+
+def forms_of(message) -> list[str]:
+    """The texts of a message: itself, or one per plural form."""
+    return list(message.values()) if isinstance(message, dict) else [message]
+
+
+# ----------------------------- the files themselves --------------------
+def test_there_is_one_file_per_language_and_nothing_else():
+    assert {p.stem for p in LOCALES_DIR.glob("*.toml")} == set(LANGUAGES)
+
+
+def test_each_language_is_named_in_itself():
+    assert LANGUAGES == {
+        "en": "English", "es": "Español", "pt": "Português", "de": "Deutsch", "ru": "Русский",
+    }
+    assert DEFAULT_LANGUAGE == "en"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_file_starts_with_a_glossary(language):
+    header = (LOCALES_DIR / f"{language}.toml").read_text(encoding="utf-8").split('"app.')[0]
+    words = ("job =", "score =", "application =", "pending =", "applied =", "run =", "profile =", "report =")
+    for word in words:
+        found = re.search(rf"^#.*\b{re.escape(word)}", header, re.M)
+        assert found, f"{language}: no '{word}' in the glossary"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_keys_have_the_hierarchical_form(language):
+    bad = [key for key in load_messages(language) if not KEY.fullmatch(key)]
+    assert not bad, f"{language}: keys that are not like 'jobs.filter.status': {bad}"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_no_text_is_empty_or_padded(language):
+    for key, message in load_messages(language).items():
+        for text in forms_of(message):
+            assert text.strip() == text and text, f"{language}: {key!r} is empty or has spaces at the ends"
+
+
+# ----------------------------- same keys, same placeholders ------------
+@pytest.mark.parametrize("language", OTHER_LANGUAGES)
+def test_no_language_misses_or_adds_a_key(language):
+    keys, source = set(load_messages(language)), set(english())
+    assert not source - keys, f"{language} is missing keys that English has: {sorted(source - keys)}"
+    assert not keys - source, f"{language} has keys that English does not: {sorted(keys - source)}"
+
+
+@pytest.mark.parametrize("language", OTHER_LANGUAGES)
+def test_a_text_stays_a_text_and_a_plural_stays_a_plural(language):
+    messages = load_messages(language)
+    for key, message in english().items():
+        assert isinstance(messages[key], dict) == isinstance(message, dict), (
+            f"{language}: {key!r} is a plural in one language and a plain text in the other"
+        )
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_placeholders_are_the_same_as_in_english(language):
+    messages = load_messages(language)
+    for key, message in english().items():
+        # Every form of every language uses exactly the placeholders of the English text
+        # (for a plural: of its "other" form, which English always has).
+        wanted = placeholders(message["other"] if isinstance(message, dict) else message)
+        for text in forms_of(messages[key]):
+            assert placeholders(text) == wanted, (
+                f"{language}: {key!r} has placeholders {sorted(placeholders(text))}, "
+                f"English has {sorted(wanted)}"
+            )
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_plurals_have_exactly_the_forms_of_the_language(language):
+    for key, message in load_messages(language).items():
+        if isinstance(message, dict):
+            assert set(message) == set(i18n.PLURAL_FORMS[language]), (
+                f"{language}: {key!r} has the forms {sorted(message)}, "
+                f"it needs {sorted(i18n.PLURAL_FORMS[language])}"
+            )
+
+
+def test_a_plural_text_receives_the_number_it_depends_on():
+    # a plural without {count} or {total} would read the same for every number
+    for key, message in english().items():
+        if isinstance(message, dict):
+            assert placeholders(message["other"]) & {"count", "total"}, key
+
+
+# ----------------------------- stored values ---------------------------
+def test_every_stored_value_has_a_display_name_and_every_name_has_a_value():
+    for group, values in VALUE_GROUPS.items():
+        names = {k.removeprefix(f"value.{group}.") for k in english() if k.startswith(f"value.{group}.")}
+        assert names == set(values), f"value.{group}: labels {sorted(names)} but values {sorted(values)}"
+    groups = {k.split(".")[1] for k in english() if k.startswith("value.")}
+    assert groups == set(VALUE_GROUPS), f"groups without a test: {sorted(groups - set(VALUE_GROUPS))}"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_display_names_in_a_group_are_different(language):
+    # The Application cell is turned back into a status by its label: two equal labels
+    # would make that ambiguous.
+    messages = load_messages(language)
+    for group in VALUE_GROUPS:
+        labels = [m for k, m in messages.items() if k.startswith(f"value.{group}.")]
+        assert len(labels) == len(set(labels)), f"{language}: repeated names in value.{group}"
+
+
+# ----------------------------- keys in the code ------------------------
+def ui_sources() -> list[Path]:
+    return sorted((JOBAGENT / "ui").glob("*.py"))
+
+
+def keys_in_the_code() -> set[str]:
+    """Every string in the UI code that looks like a key and starts like one of ours."""
+    tops = {key.split(".")[0] for key in english()}
+    found = set()
+    for path in ui_sources():
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                if KEY.fullmatch(node.value) and node.value.split(".")[0] in tops:
+                    found.add(node.value)
+    return found
+
+
+def test_every_key_the_ui_uses_exists_in_english():
+    missing = keys_in_the_code() - set(english())
+    assert not missing, f"keys used in the UI but not in en.toml (a typo?): {sorted(missing)}"
+
+
+def test_every_english_key_is_used_by_the_ui():
+    # value.* keys are built from a group and a value, so the test above covers them
+    unused = {k for k in english() if not k.startswith("value.")} - keys_in_the_code()
+    assert not unused, f"keys in en.toml that no screen uses (remove them?): {sorted(unused)}"

@@ -5,6 +5,9 @@ it is: the job board domains, the models, extract_depth and your own comments. P
 TOML but not write it, so the file is edited in place, line by line, instead of being generated
 again.
 
+The language of the interface is saved separately too (save_language, load_language): it lives
+in its own [ui] table and is written when you pick a language, never by the Run tab's Save.
+
 The job board domains are saved separately (add_domain, remove_domain, save_domains): the Run
 tab writes them as soon as you add or remove one. Only the `domains = [...]` list is rewritten.
 Which domains are ticked for one run is NOT saved anywhere: with_domains gives the settings of
@@ -29,6 +32,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from i18n import DEFAULT_LANGUAGE, LANGUAGES
 from paths import CONFIG_PATH
 from settings import ConfigError, Settings, format_errors, load_settings
 
@@ -46,8 +50,11 @@ FIELDS: dict[str, tuple[str, str]] = {
     **{name: ("score.weights", name) for name in WEIGHT_NAMES},
 }
 
+# The setting of the language selector, kept apart from FIELDS: the Run tab does not edit it.
+UI_FIELDS: dict[str, tuple[str, str]] = {"language": ("ui", "language")}
+
 NEW_FILE_HEADER = (
-    "# Job Agent settings. This file was created by the Run tab.\n"
+    "# Job Agent settings. This file was created by Job Agent itself.\n"
     "# Every setting and what it means: src/jobagent/data/config.example.toml.\n"
     "# Anything left out here uses the default.\n"
 )
@@ -92,14 +99,17 @@ def _render(value: int | str) -> str:
     return json.dumps(value)  # 7 -> 7, "week" -> "week" (with quotes)
 
 
-def update_text(text: str, values: dict[str, int | str]) -> str:
-    """The TOML `text` with the values in FIELDS replaced. Comments and other settings stay.
+def update_text(
+    text: str, values: dict[str, int | str], fields: dict[str, tuple[str, str]] = FIELDS
+) -> str:
+    """The TOML `text` with the values in `fields` (FIELDS by default) replaced.
+    Comments and other settings stay.
 
     A value already in the file is replaced where it is, keeping the comment after it. A value
     that is missing is added at the end of its table, or in a new table at the end of the file.
     """
     wanted: dict[str, dict[str, str]] = {}
-    for name, (table, key) in FIELDS.items():
+    for name, (table, key) in fields.items():
         wanted.setdefault(table, {})[key] = _render(values[name])
 
     lines = text.splitlines()
@@ -379,3 +389,45 @@ def remove_domain(domain: str, path: Path | str | None = None) -> None:
     if len(current) == 1:
         raise ConfigError("This is the last job board. Add another one before removing it.")
     save_domains([d for d in current if d != domain], path)
+
+
+# ----------------------------- the language of the interface -----------
+def load_language(path: Path | str | None = None) -> str:
+    """The saved language, or English if there is none or the file can't be read.
+
+    The selector must never stop the app from starting: a broken config file is reported by
+    the Run tab, which needs it, so here it just means "English".
+    """
+    try:
+        return load_settings(path).ui.language
+    except ConfigError:
+        return DEFAULT_LANGUAGE
+
+
+def save_language(code: str, path: Path | str | None = None) -> None:
+    """Write the language of the interface as `language` in the [ui] table of the config file.
+
+    Nothing else in the file changes. Like the other writers, it reads the new text back and
+    refuses to write unless it gives exactly the current settings with only the language
+    changed. If the language is already the saved one nothing is written, so choosing English
+    on a fresh install does not create a file.
+    """
+    if code not in LANGUAGES:
+        codes = ", ".join(LANGUAGES)
+        raise ConfigError(f"{code!r} is not a language of the interface; use one of {codes}")
+    path = Path(path) if path is not None else CONFIG_PATH
+    current = load_settings(path)  # also refuses a broken config file
+    if current.ui.language == code:
+        return
+    expected = Settings.model_validate({**current.model_dump(), "ui": {"language": code}})
+    old = _read_text(path)
+
+    text = old
+    try:
+        text = update_text(old, {"language": code}, UI_FIELDS)
+        reloaded = Settings.model_validate(tomllib.loads(text))
+    except (tomllib.TOMLDecodeError, ValidationError):
+        reloaded = None
+    if reloaded != expected:
+        raise ConfigError(_unsafe_message(path))
+    _write_text(path, text)
