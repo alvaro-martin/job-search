@@ -15,8 +15,8 @@ and cleared when it finishes. Without them, the run asks the model for the queri
 Texts come from i18n (keys like "run.settings.save"). Three rules keep the language out of
 what the code works with:
   - Nothing translated is kept in st.session_state. A message to show after a button press is
-    kept as its KEY and its values (set_flash) and translated when it is drawn, and the last
-    run keeps the internal names of its counters.
+    kept as its KEY and its values (flash.set_flash) and translated when it is drawn
+    (flash.show_flash), and the last run keeps the internal names of its counters.
   - The callbacks of widgets (format_func, on_step) use the language taken when the screen
     was drawn, never t(): Streamlit can call them outside the script run, where the session
     language is not readable.
@@ -31,6 +31,7 @@ import streamlit as st
 
 import config_store
 from config_store import WEIGHT_NAMES, WEIGHTS_TOTAL
+from flash import set_flash, show_flash
 from generate_queries import parse_queries, request_queries
 from graph import NODES, load_initial_state
 from i18n import current_language, translate, translate_plural, translate_value
@@ -167,28 +168,6 @@ def describe(node: str, before: dict, after: dict, language: str) -> str:
     if node == "write_report":
         return translate(language, "run.describe.done")
     return ""
-
-
-# ----------------------------- messages after a button -----------------
-# The buttons run BEFORE the page is redrawn, which is the only moment a widget's value can be
-# replaced from code. Their result is kept under `name` as a "flash" and shown, once, by
-# show_flash. What is kept is the KEY of the text and its values, never the translated text,
-# so the message is always drawn in the language of the moment.
-def set_flash(name: str, kind: str, key: str, count: int | None = None, **params) -> None:
-    """kind is "success" or "error". With a count the text is a plural. Values: text or numbers."""
-    st.session_state[name] = (kind, key, count, params)
-
-
-def show_flash(name: str, language: str) -> None:
-    flash = st.session_state.pop(name, None)
-    if not flash:
-        return
-    kind, key, count, params = flash
-    if count is None:
-        text = translate(language, key, **params)
-    else:
-        text = translate_plural(language, key, count, **params)
-    (st.success if kind == "success" else st.error)(text)
 
 
 # ----------------------------- settings editor -------------------------

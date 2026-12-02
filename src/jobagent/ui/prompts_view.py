@@ -2,6 +2,12 @@
 
 A saved prompt goes to data/prompts/ (see prompt_store.py) and is used from the next run on.
 The default that ships with the program is never changed: "Restore default" brings it back.
+
+The interface around the editors is translated (i18n keys "prompts.*"). The prompts themselves,
+the message the AI receives after them, and the errors that prompt_store raises for the disk are
+not: the AI follows the prompts in English, so what you read in the editor is exactly what the
+AI gets. The tabs and the buttons are named by the key of the prompt (parse, query, extract,
+score), never by their text.
 """
 
 import streamlit as st
@@ -11,7 +17,9 @@ import generate_queries
 import profile_parser
 import prompt_store
 import score_jobs
-from prompt_store import PROMPTS, PromptError, PromptInfo
+from flash import set_flash, show_flash
+from i18n import current_language, translate
+from prompt_store import MAX_PROMPT_CHARS, PROMPTS, PromptError, PromptInfo
 
 # What the program sends to the AI after the system prompt. Shown so you know what your
 # prompt can rely on. They come from the steps themselves, so they can't go out of date.
@@ -20,6 +28,15 @@ HUMAN_TEMPLATES = {
     "query": generate_queries.HUMAN_TEMPLATE,
     "extract": extract_jobs.HUMAN_TEMPLATE,
     "score": score_jobs.HUMAN_TEMPLATE,
+}
+
+# The title of the tab of each prompt and what it is used for: the keys of the texts.
+# (PromptInfo has them too, but in English, and prompt_store has no UI.)
+PROMPT_TEXT_KEYS = {
+    "parse": ("prompts.parse.title", "prompts.parse.used_for"),
+    "query": ("prompts.query.title", "prompts.query.used_for"),
+    "extract": ("prompts.extract.title", "prompts.extract.used_for"),
+    "score": ("prompts.score.title", "prompts.score.used_for"),
 }
 
 
@@ -37,20 +54,45 @@ def has_unsaved_changes(typed: str, in_use: str) -> bool:
     return typed.replace("\r\n", "\n").strip() != in_use.strip()
 
 
+def prompt_problem(text: str) -> str | None:
+    """Why `text` can't be saved as a prompt: "empty", "too_long", or None if it is fine.
+
+    The same two rules as prompt_store.save_prompt, which stays the last line of defence. They
+    are checked here first so that the user reads the reason in their language.
+    """
+    text = text.replace("\r\n", "\n").strip()
+    if not text:
+        return "empty"
+    if len(text) > MAX_PROMPT_CHARS:
+        return "too_long"
+    return None
+
+
 # ----------------------------- buttons ---------------------------------
 # These run BEFORE the page is redrawn, which is the only moment a widget's value can be
-# changed from code. The result is shown by render_prompt through a "flash" message.
+# changed from code. The result is shown by render_prompt through a "flash" message (flash.py).
 def save_clicked(key: str) -> None:
+    text = st.session_state[text_key(key)]
+    problem = prompt_problem(text)
+    if problem == "empty":
+        set_flash(flash_key(key), "error", "prompts.error.empty")
+        return
+    if problem == "too_long":
+        length = len(text.replace("\r\n", "\n").strip())
+        set_flash(
+            flash_key(key), "error", "prompts.error.too_long", count=length, limit=MAX_PROMPT_CHARS
+        )
+        return
     try:
-        prompt_store.save_prompt(key, st.session_state[text_key(key)])
+        prompt_store.save_prompt(key, text)
     except PromptError as e:
-        st.session_state[flash_key(key)] = ("error", str(e))
+        # The reason is the error of prompt_store (the disk): shown as it came, in English.
+        set_flash(flash_key(key), "error", "prompts.error.save_failed", reason=str(e))
         return
     if prompt_store.is_customized(key):
-        message = "Saved. The next run will use it."
+        set_flash(flash_key(key), "success", "prompts.saved")
     else:
-        message = "Saved. It is the same as the default, so no customized copy is kept."
-    st.session_state[flash_key(key)] = ("success", message)
+        set_flash(flash_key(key), "success", "prompts.saved_same")
 
 
 def restore_clicked(key: str) -> None:
@@ -58,91 +100,82 @@ def restore_clicked(key: str) -> None:
         prompt_store.reset_prompt(key)
         st.session_state[text_key(key)] = prompt_store.load_default(key)
     except PromptError as e:
-        st.session_state[flash_key(key)] = ("error", str(e))
+        set_flash(flash_key(key), "error", "prompts.error.restore_failed", reason=str(e))
         return
-    st.session_state[flash_key(key)] = ("success", "The default prompt is back.")
+    set_flash(flash_key(key), "success", "prompts.restored")
 
 
 # ----------------------------- screen ----------------------------------
-def show_flash(key: str) -> None:
-    flash = st.session_state.pop(flash_key(key), None)
-    if flash:
-        kind, message = flash
-        (st.success if kind == "success" else st.error)(message)
-
-
-def restore_button(key: str, column=st) -> None:
+def restore_button(key: str, language: str, column=st) -> None:
     column.button(
-        "Restore default", key=f"prompt_restore_{key}", on_click=restore_clicked, args=(key,),
-        help="Deletes your copy and goes back to the prompt that ships with the program.",
+        translate(language, "prompts.restore"), key=f"prompt_restore_{key}",
+        on_click=restore_clicked, args=(key,), help=translate(language, "prompts.restore_help"),
     )
 
 
-def show_read_only(info: PromptInfo) -> None:
+def show_read_only(info: PromptInfo, language: str) -> None:
     """The prompt comes from an environment variable: it can be read here but not changed."""
     path = prompt_store.env_override(info.key)
     st.warning(
-        f"This prompt is set by the environment variable `{info.env_var}` (file `{path}`), "
-        "so changes made here would not be used. Remove the variable to edit it here."
+        translate(language, "prompts.read_only", env_var=info.env_var, path=str(path))
     )
     try:
-        st.text_area("Prompt in use", value=prompt_store.load_prompt(info.key), height=300,
-                     disabled=True, key=f"{text_key(info.key)}_readonly")
+        st.text_area(
+            translate(language, "prompts.in_use"), value=prompt_store.load_prompt(info.key),
+            height=300, disabled=True, key=f"{text_key(info.key)}_readonly",
+        )
     except PromptError as e:
-        st.error(str(e))
+        st.error(str(e))  # the error of prompt_store: shown as it came
 
 
-def render_prompt(info: PromptInfo) -> None:
+def render_prompt(info: PromptInfo, language: str) -> None:
     key = info.key
-    st.caption(info.used_for)
-    show_flash(key)
+    st.caption(translate(language, PROMPT_TEXT_KEYS[key][1]))
+    show_flash(flash_key(key), language)
 
     if prompt_store.env_override(key) is not None:
-        show_read_only(info)
+        show_read_only(info, language)
         return
 
     try:
         in_use = prompt_store.load_prompt(key)
         customized = prompt_store.is_customized(key)
     except PromptError as e:
-        st.error(f"{e}\n\nUse \"Restore default\" to start again from the original.")
-        restore_button(key)
+        st.error(translate(language, "prompts.read_error", reason=str(e)))
+        restore_button(key, language)
         return
     st.session_state.setdefault(text_key(key), in_use)
 
     if customized:
-        st.caption(f"Using your customized prompt (data/prompts/{info.filename}).")
+        st.caption(translate(language, "prompts.using_custom", filename=info.filename))
     else:
-        st.caption("Using the default prompt that ships with the program.")
+        st.caption(translate(language, "prompts.using_default"))
 
-    typed = st.text_area("Prompt", height=420, key=text_key(key), label_visibility="collapsed")
+    # The prompt is what the AI reads: it is shown and saved as it is, in every language.
+    typed = st.text_area(
+        translate(language, "prompts.editor_label"), height=420, key=text_key(key),
+        label_visibility="collapsed",
+    )
     if has_unsaved_changes(typed, in_use):
-        st.caption(":orange[You have changes that are not saved yet.]")
+        st.caption(translate(language, "common.unsaved_changes"))
     save_column, restore_column, _ = st.columns([1, 2, 6])
     save_column.button(
-        "Save", type="primary", key=f"prompt_save_{key}", on_click=save_clicked, args=(key,)
+        translate(language, "prompts.save"), type="primary", key=f"prompt_save_{key}",
+        on_click=save_clicked, args=(key,),
     )
-    restore_button(key, restore_column)
+    restore_button(key, language, restore_column)
 
-    with st.expander("What the AI receives after this prompt"):
-        st.caption(
-            "The program adds this message on every call and fills in the words in {curly braces}. "
-            "Your prompt can rely on it."
-        )
+    with st.expander(translate(language, "prompts.template_title")):
+        st.caption(translate(language, "prompts.template_caption"))
         st.code(HUMAN_TEMPLATES[key], language="text")
 
 
 def render() -> None:
-    st.subheader("Prompts")
-    st.caption(
-        "These are the instructions the AI follows in each step. Edit one and press Save: "
-        "it is used from the next run on, with nothing to restart. Your changes are kept in "
-        "data/prompts/, so they survive restarts and rebuilds of the container. "
-        "The prompts mention names of fields the AI has to fill (for example `is_job_posting` "
-        "or `work_model`): keep those names, they come from the program. "
-        "Don't edit a prompt while a run is in progress: that stops the run."
-    )
-    tabs = st.tabs([info.title for info in PROMPTS.values()])
+    language = current_language()
+    st.subheader(translate(language, "prompts.title"))
+    st.caption(translate(language, "prompts.caption"))
+    titles = [translate(language, PROMPT_TEXT_KEYS[info.key][0]) for info in PROMPTS.values()]
+    tabs = st.tabs(titles)
     for tab, info in zip(tabs, PROMPTS.values(), strict=True):
         with tab:
-            render_prompt(info)
+            render_prompt(info, language)

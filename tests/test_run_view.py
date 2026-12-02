@@ -16,6 +16,7 @@ JOBAGENT = Path(__file__).parent.parent / "src" / "jobagent"
 # Streamlit puts the folder of app.py on the import path by itself; pytest does not.
 sys.path.insert(0, str(JOBAGENT / "ui"))
 
+import flash  # noqa: E402
 import run_view  # noqa: E402
 from config_store import WEIGHTS_TOTAL  # noqa: E402
 from graph import NODES  # noqa: E402
@@ -59,6 +60,7 @@ class FakeStreamlit:
 def st(monkeypatch):
     fake = FakeStreamlit()
     monkeypatch.setattr(run_view, "st", fake)
+    monkeypatch.setattr(flash, "st", fake)  # set_flash and show_flash live in flash.py
     return fake
 
 

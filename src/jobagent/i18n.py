@@ -184,6 +184,24 @@ def translate_value(language: str, group: str, value) -> str:
     return translate(language, key) if has_message(DEFAULT_LANGUAGE, key) else str(value)
 
 
+def value_from_label(group: str, label: str, language: str = DEFAULT_LANGUAGE) -> str | None:
+    """The stored value whose display name is `label`: the way back from the screen.
+
+    It looks in `language` first and then in every other language, because a cell of a table
+    can still hold the name that was shown before the language was changed. The value itself
+    ("basic") is accepted too. None if nothing matches. tests/test_locales.py checks that a name
+    never belongs to two different values in the groups that are edited in a table.
+    """
+    prefix = f"value.{group}."
+    for code in dict.fromkeys((language, *LANGUAGES)):
+        if code not in LANGUAGES:
+            continue
+        for key, text in load_messages(code).items():
+            if key.startswith(prefix) and text == label:
+                return key.removeprefix(prefix)
+    return label if has_message(DEFAULT_LANGUAGE, prefix + str(label)) else None
+
+
 # ----------------------------- the session -----------------------------
 def current_language() -> str:
     """The language chosen in this browser session (English if nothing valid is chosen)."""
