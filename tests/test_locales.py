@@ -17,7 +17,7 @@ from config_store import WEIGHT_NAMES
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, LOCALES_DIR, load_messages, placeholders
 from job_store import ApplicationStatus, JobStatus
 from run_history import RunStatus, RunTrigger
-from schemas.schemas import ContractType, Seniority, WorkModel
+from schemas.schemas import ContractType, LanguageLevel, Seniority, WorkModel
 
 OTHER_LANGUAGES = [code for code in LANGUAGES if code != DEFAULT_LANGUAGE]
 JOBAGENT = Path(__file__).parent.parent / "src" / "jobagent"
@@ -35,7 +35,13 @@ VALUE_GROUPS = {
     "aspect": list(WEIGHT_NAMES),
     "key_status": ["found", "missing", "unknown"],  # the Setup check of the Run tab
     "time_range": ["day", "week", "month", "year"],  # tests/test_run_view.py checks it is complete
+    "language_level": [level.value for level in LanguageLevel],  # the Profile tab
+    "salary_period": ["month", "year"],  # tests/test_profile_view.py checks it is complete
 }
+
+# The groups whose names are shown in a table cell and read back from it: a name must belong to
+# one value only, in every language, because a cell can hold a name from before a language change.
+EDITED_IN_A_TABLE = ["language_level", "application_status"]
 
 # (a text, the labels it names). A text that tells you to press a button, change a column or
 # open a tab must use exactly the words that the same language shows there.
@@ -54,6 +60,15 @@ NAMES_THE_LABELS = [
     ("run.estimate_caption", ["app.tab.jobs", "jobs.tab.history"]),
     ("run.execute.failed", ["app.tab.jobs", "jobs.tab.history"]),
     ("run.profile_missing", ["app.tab.profile"]),
+    ("profile.step2.caption", ["profile.analyze", "profile.save"]),
+    ("profile.json.caption", ["profile.tab.form"]),
+    ("profile.json.not_saved", ["profile.save"]),
+    ("prompts.caption", ["prompts.save"]),
+    ("prompts.read_error", ["prompts.restore"]),
+    ("prompts.parse.used_for", ["app.tab.profile", "profile.analyze"]),
+    ("prompts.query.used_for", ["run.step.generate_queries"]),
+    ("prompts.extract.used_for", ["run.step.extract_jobs"]),
+    ("prompts.score.used_for", ["run.step.score_jobs"]),
 ]
 
 
@@ -177,6 +192,17 @@ def test_display_names_in_a_group_are_different(language):
     for group in VALUE_GROUPS:
         labels = [m for k, m in messages.items() if k.startswith(f"value.{group}.")]
         assert len(labels) == len(set(labels)), f"{language}: repeated names in value.{group}"
+
+
+def test_a_display_name_never_belongs_to_two_values_in_any_language():
+    for group in EDITED_IN_A_TABLE:
+        owners: dict[str, set[str]] = {}
+        for language in LANGUAGES:
+            for key, text in load_messages(language).items():
+                if key.startswith(f"value.{group}."):
+                    owners.setdefault(text, set()).add(key.removeprefix(f"value.{group}."))
+        clashes = {text: values for text, values in owners.items() if len(values) > 1}
+        assert not clashes, f"value.{group}: a name that means two values: {clashes}"
 
 
 # ----------------------------- keys in the code ------------------------
