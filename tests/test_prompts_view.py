@@ -1,7 +1,8 @@
 """The Prompts tab: its messages and buttons in each language, and what it saves.
 
-The prompts themselves are never translated: the AI follows them in English, so these tests also
-check that what is saved and restored is exactly the text of the editor, whatever the language.
+The prompt in the editor is the one of the language of the interface, and what is saved and
+restored is exactly the text of the editor, in that language. Each language has its own editor
+(its own session key) and its own saved copy.
 """
 
 import sys
@@ -19,7 +20,6 @@ import prompts_view  # noqa: E402
 from i18n import LANGUAGES, load_messages, translate, translate_plural  # noqa: E402
 from prompt_store import MAX_PROMPT_CHARS, PROMPTS  # noqa: E402
 from prompts_view import (  # noqa: E402
-    HUMAN_TEMPLATES,
     PROMPT_TEXT_KEYS,
     flash_key,
     has_unsaved_changes,
@@ -68,8 +68,8 @@ def st(monkeypatch, tmp_path):
 
 
 # ----------------------------- the prompts of the tab ------------------
-def test_every_prompt_has_its_texts_and_its_template():
-    assert set(PROMPT_TEXT_KEYS) == set(PROMPTS) == set(HUMAN_TEMPLATES)
+def test_every_prompt_has_its_texts():
+    assert set(PROMPT_TEXT_KEYS) == set(PROMPTS)
     for title_key, used_for_key in PROMPT_TEXT_KEYS.values():
         for language in EVERY_LANGUAGE:
             assert translate(language, title_key) != title_key
@@ -110,15 +110,15 @@ def test_unsaved_changes_ignore_line_endings_and_edge_spaces():
 
 # ----------------------------- the buttons -----------------------------
 def test_saving_an_empty_prompt_keeps_a_message_by_key_and_saves_nothing(st):
-    st.session_state[text_key("query")] = "   "
-    save_clicked("query")
+    st.session_state[text_key("query", "en")] = "   "
+    save_clicked("query", "en")
     assert st.session_state[flash_key("query")] == ("error", "prompts.error.empty", None, {})
     assert prompt_store.load_custom("query") is None
 
 
 def test_saving_a_prompt_that_is_too_long_keeps_the_count_for_the_plural(st):
-    st.session_state[text_key("query")] = "x" * (MAX_PROMPT_CHARS + 5)
-    save_clicked("query")
+    st.session_state[text_key("query", "en")] = "x" * (MAX_PROMPT_CHARS + 5)
+    save_clicked("query", "en")
     kind, key, count, params = st.session_state[flash_key("query")]
     assert (kind, key, count) == ("error", "prompts.error.too_long", MAX_PROMPT_CHARS + 5)
     assert params == {"limit": MAX_PROMPT_CHARS}
@@ -127,8 +127,8 @@ def test_saving_a_prompt_that_is_too_long_keeps_the_count_for_the_plural(st):
 
 @pytest.mark.parametrize("language", EVERY_LANGUAGE)
 def test_the_too_long_message_keeps_the_thousands_separator_in_every_language(st, language):
-    st.session_state[text_key("query")] = "x" * 20_001
-    save_clicked("query")
+    st.session_state[text_key("query", "en")] = "x" * 20_001
+    save_clicked("query", "en")
     flash.show_flash(flash_key("query"), language)
     kind, text = st.shown[0]
     assert kind == "error" and "20,001" in text and "20,000" in text
@@ -136,31 +136,31 @@ def test_the_too_long_message_keeps_the_thousands_separator_in_every_language(st
 
 def test_saving_a_changed_prompt_writes_exactly_what_was_typed(st):
     typed = prompt_store.load_default("query") + "\nAlways answer in English."
-    st.session_state[text_key("query")] = typed
-    save_clicked("query")
+    st.session_state[text_key("query", "en")] = typed
+    save_clicked("query", "en")
     assert prompt_store.load_custom("query") == typed.strip()  # not translated, not changed
     assert st.session_state[flash_key("query")][:2] == ("success", "prompts.saved")
 
 
 def test_saving_the_default_text_keeps_no_copy(st):
-    st.session_state[text_key("query")] = prompt_store.load_default("query")
-    save_clicked("query")
+    st.session_state[text_key("query", "en")] = prompt_store.load_default("query")
+    save_clicked("query", "en")
     assert prompt_store.load_custom("query") is None
     assert st.session_state[flash_key("query")][:2] == ("success", "prompts.saved_same")
 
 
 def test_restoring_brings_back_the_default_text_and_a_message_by_key(st):
     prompt_store.save_prompt("query", prompt_store.load_default("query") + "\nExtra.")
-    restore_clicked("query")
+    restore_clicked("query", "en")
     assert prompt_store.load_custom("query") is None
-    assert st.session_state[text_key("query")] == prompt_store.load_default("query")
+    assert st.session_state[text_key("query", "en")] == prompt_store.load_default("query")
     assert st.session_state[flash_key("query")][:2] == ("success", "prompts.restored")
 
 
 @pytest.mark.parametrize("language", EVERY_LANGUAGE)
 def test_a_kept_message_is_drawn_in_the_language_of_the_moment(st, language):
-    st.session_state[text_key("score")] = prompt_store.load_default("score") + "\nExtra."
-    save_clicked("score")  # no language is involved in the click
+    st.session_state[text_key("score", "en")] = prompt_store.load_default("score") + "\nExtra."
+    save_clicked("score", "en")  # no language is involved in the click
     flash.show_flash(flash_key("score"), language)
     assert st.shown == [("success", translate(language, "prompts.saved"))]
 
@@ -177,3 +177,35 @@ def test_every_language_keeps_the_prompt_words_that_must_not_be_translated():
     for language in EVERY_LANGUAGE:
         caption = load_messages(language)["prompts.caption"]
         assert "`is_job_posting`" in caption and "`work_model`" in caption
+
+
+# ----------------------------- one editor and one copy per language ----
+def test_the_editor_of_each_language_has_its_own_key():
+    keys = {text_key("query", language) for language in EVERY_LANGUAGE}
+    assert len(keys) == len(EVERY_LANGUAGE)  # a language never shows another one's text
+    assert text_key("query", "es") == "prompt_text_es_query"
+
+
+@pytest.mark.parametrize("language", EVERY_LANGUAGE)
+def test_saving_in_a_language_writes_the_copy_of_that_language_only(st, language):
+    typed = prompt_store.load_default("query", language) + "\nA line of mine."
+    st.session_state[text_key("query", language)] = typed
+    save_clicked("query", language)
+    assert prompt_store.load_custom("query", language) == typed.strip()
+    for other in EVERY_LANGUAGE:
+        if other != language:
+            assert prompt_store.load_custom("query", other) is None
+    assert (prompt_store.CUSTOM_PROMPTS_DIR / language / PROMPTS["query"].filename).exists()
+
+
+@pytest.mark.parametrize("language", EVERY_LANGUAGE)
+def test_restoring_brings_back_the_default_of_that_language(st, language):
+    prompt_store.save_prompt("score", prompt_store.load_default("score", language) + "\nExtra.", language)
+    restore_clicked("score", language)
+    assert prompt_store.load_custom("score", language) is None
+    assert st.session_state[text_key("score", language)] == prompt_store.load_default("score", language)
+
+
+def test_the_defaults_of_two_languages_are_different_texts():
+    assert prompt_store.load_default("score", "es") != prompt_store.load_default("score", "en")
+    assert prompt_store.load_default("score", "ru") != prompt_store.load_default("score", "de")

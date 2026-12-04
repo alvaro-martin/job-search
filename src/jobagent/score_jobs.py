@@ -5,7 +5,8 @@ computed here, in plain code, with fixed weights, so scores are consistent and e
 can be explained. Aspects the job doesn't give information about are left out of the average.
 
 Also checks your free-text dealbreaker notes, which plain code cannot evaluate.
-The system prompt comes from prompt_store.py: you can edit it in the Prompts tab of the UI.
+The system prompt and the message sent after it come from prompt_store.py, in the language of
+the settings (ui.language): you can edit the prompt in the Prompts tab of the UI.
 """
 
 from dotenv import load_dotenv
@@ -14,7 +15,8 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger, log_rejected
-from prompt_store import load_prompt
+from i18n import DEFAULT_LANGUAGE
+from prompt_store import load_human_template, load_prompt
 from schemas.score import JobScore, ScoredJob
 from schemas.search_hit import RejectedHit
 from state import State
@@ -25,28 +27,16 @@ log = get_logger(__name__)
 # The model, the minimum score and the weights are in the settings (see settings.py).
 MAX_CONCURRENCY = 5
 
-HUMAN_TEMPLATE = """Candidate profile:
-{profile}
-
-Candidate preferences:
-{preferences}
-
-Candidate notes about what they do not want:
-{notes}
-
-Job:
-{job}"""
+def build_prompt(language: str = DEFAULT_LANGUAGE) -> ChatPromptTemplate:
+    system = SystemMessage(content=load_prompt("score", language))
+    human = load_human_template("score", language)
+    return ChatPromptTemplate.from_messages([system, ("human", human)])
 
 
-def build_prompt() -> ChatPromptTemplate:
-    system = SystemMessage(content=load_prompt("score"))
-    return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
-
-
-def build_chain(model: str):
+def build_chain(model: str, language: str = DEFAULT_LANGUAGE):
     """Prompt -> LLM -> validated JobScore object."""
     llm = init_chat_model(model, temperature=0)
-    return build_prompt() | llm.with_structured_output(JobScore)
+    return build_prompt(language) | llm.with_structured_output(JobScore)
 
 
 def total_score(details: JobScore, weights: dict[str, int]) -> int:
@@ -81,7 +71,7 @@ def score_jobs(state: State) -> dict:
         }
         for job in jobs
     ]
-    results = build_chain(settings.models.score).batch(
+    results = build_chain(settings.models.score, settings.ui.language).batch(
         inputs, config={"max_concurrency": MAX_CONCURRENCY}, return_exceptions=True
     )
 

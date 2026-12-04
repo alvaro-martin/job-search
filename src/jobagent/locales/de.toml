@@ -374,7 +374,7 @@
 
 # ----------------------------- prompts tab -----------------------------
 "prompts.title" = "Prompts"
-"prompts.caption" = "Das sind die Anweisungen, denen die KI in jedem Schritt folgt. Bearbeite eine und drücke Speichern: Sie wird ab dem nächsten Durchlauf verwendet, ohne dass etwas neu gestartet werden muss. Deine Änderungen liegen in data/prompts/ und überstehen daher Neustarts und Neuaufbauten des Containers. Die Prompts nennen Namen von Feldern, die die KI ausfüllen muss (zum Beispiel `is_job_posting` oder `work_model`): Behalte diese Namen, sie stammen aus dem Programm. Bearbeite keinen Prompt, während ein Durchlauf läuft: Das bricht ihn ab. Die Prompts sind auf Englisch und bleiben es, egal in welcher Sprache die Oberfläche ist."
+"prompts.caption" = "Das sind die Anweisungen, denen die KI in jedem Schritt folgt, in der Sprache, die du oben gewählt hast: Jede Sprache hat ihre eigene Version, und ein Durchlauf verwendet die der Sprache, die beim Start gewählt ist. Bearbeite eine und drücke Speichern: Sie wird ab dem nächsten Durchlauf verwendet, ohne dass etwas neu gestartet werden muss. Deine Änderungen liegen in data/prompts/ und überstehen daher Neustarts und Neuaufbauten des Containers, und jede Sprache behält ihre eigenen. Die Prompts nennen Namen von Feldern, die die KI ausfüllen muss, und Optionswerte (zum Beispiel `is_job_posting`, `work_model` oder `remote`): Behalte diese Namen auf Englisch, denn das Programm liest sie. Bearbeite keinen Prompt, während ein Durchlauf läuft: Das bricht ihn ab."
 "prompts.parse.title" = "Lebenslauf lesen"
 "prompts.parse.used_for" = "Tab „Profil“, „Mit KI analysieren“: macht aus deinem Lebenslauf und deinen Notizen einen Profilentwurf."
 "prompts.query.title" = "Suchanfragen"
@@ -383,7 +383,7 @@
 "prompts.extract.used_for" = "Durchlaufschritt „Jede Stellenanzeige wird gelesen“: holt die Fakten aus jeder Seite."
 "prompts.score.title" = "Stelle bewerten"
 "prompts.score.used_for" = "Durchlaufschritt „Stellen werden bewertet“: beurteilt, wie gut jede Stelle zu dir passt."
-"prompts.read_only" = "Dieser Prompt wird durch die Umgebungsvariable `{env_var}` (Datei `{path}`) festgelegt, daher würden hier gemachte Änderungen nicht verwendet. Entferne die Variable, um ihn hier zu bearbeiten."
+"prompts.read_only" = "Dieser Prompt wird durch die Umgebungsvariable `{env_var}` (Datei `{path}`) für alle Sprachen festgelegt, daher würden hier gemachte Änderungen nicht verwendet. Entferne die Variable, um ihn hier zu bearbeiten."
 "prompts.in_use" = "Verwendeter Prompt"
 "prompts.editor_label" = "Prompt"
 "prompts.read_error" = "{reason}\n\nVerwende „Standard wiederherstellen“, um mit dem Original neu zu beginnen."

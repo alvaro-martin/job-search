@@ -20,7 +20,8 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from logs import get_logger
-from prompt_store import load_prompt
+from i18n import DEFAULT_LANGUAGE
+from prompt_store import load_human_template, load_prompt
 from schemas.schemas import Dealbreakers, Preferences, Profile
 from settings import Settings, load_settings
 
@@ -28,7 +29,8 @@ load_dotenv()  # reads API keys from a .env file
 log = get_logger(__name__)
 
 # The model and the number of queries are in the settings (see settings.py).
-# The system prompt comes from prompt_store.py: you can edit it in the Prompts tab of the UI.
+# The system prompt comes from prompt_store.py, in the language of the settings (ui.language):
+# you can edit it in the Prompts tab of the UI.
 # Path relative to THIS file, so it works no matter where you run the command from
 PROFILE_PATH = Path(__file__).parent / "data" / "profile.json"
 
@@ -51,33 +53,27 @@ class SearchQueries(BaseModel):
     queries: list[str] = Field(description="Web search queries to find job postings")
 
 
-# What the LLM receives as the user message. Your system prompt can rely on this:
-# it always gets the max number of queries, the preferences and the dealbreakers (JSON).
-HUMAN_TEMPLATE = """Return at most {max_queries} queries.
-
-Preferences:
-{preferences}
-
-Dealbreakers (never mention these):
-{dealbreakers}"""
+def load_system_prompt(language: str = DEFAULT_LANGUAGE) -> str:
+    return load_prompt("query", language)
 
 
-def load_system_prompt() -> str:
-    return load_prompt("query")
-
-
-def build_prompt() -> ChatPromptTemplate:
+def build_prompt(language: str = DEFAULT_LANGUAGE) -> ChatPromptTemplate:
     # SystemMessage is NOT treated as a template, so the prompt file can contain
     # any characters (including curly braces) without escaping.
+    # What the LLM receives as the user message (load_human_template) always has the max number
+    # of queries, the preferences and the dealbreakers (JSON): your system prompt can rely on it.
     return ChatPromptTemplate.from_messages(
-        [SystemMessage(content=load_system_prompt()), ("human", HUMAN_TEMPLATE)]
+        [
+            SystemMessage(content=load_system_prompt(language)),
+            ("human", load_human_template("query", language)),
+        ]
     )
 
 
-def build_chain(model: str):
+def build_chain(model: str, language: str = DEFAULT_LANGUAGE):
     """Prompt -> LLM -> validated SearchQueries object."""
     llm = init_chat_model(model, temperature=0.3)
-    return build_prompt() | llm.with_structured_output(SearchQueries)
+    return build_prompt(language) | llm.with_structured_output(SearchQueries)
 
 
 def clean_queries(queries: list[str], limit: int) -> list[str]:
@@ -110,7 +106,7 @@ def request_queries(
     The node below uses it, and so does the Run tab when you press "Generate queries".
     """
     max_queries = settings.search.max_queries
-    result = build_chain(settings.models.query).invoke(
+    result = build_chain(settings.models.query, settings.ui.language).invoke(
         {
             "max_queries": max_queries,
             "preferences": preferences.model_dump_json(indent=2, exclude_none=True),

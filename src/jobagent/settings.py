@@ -153,6 +153,17 @@ def format_errors(error: ValidationError) -> list[str]:
     return lines
 
 
+def with_language(settings: Settings, language: str) -> Settings:
+    """The same settings with the interface language replaced by `language`.
+
+    The Run tab uses it so that a run follows the language the user is looking at (it picks the
+    prompts), even if that choice could not be written to config.toml.
+    """
+    if settings.ui.language == language:
+        return settings
+    return settings.model_copy(update={"ui": UiSettings(language=language)})
+
+
 def load_settings(path: Path | str | None = None) -> Settings:
     """The defaults, with the config file's values on top.
 

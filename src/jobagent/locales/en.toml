@@ -394,7 +394,7 @@
 
 # ----------------------------- prompts tab -----------------------------
 "prompts.title" = "Prompts"
-"prompts.caption" = "These are the instructions the AI follows in each step. Edit one and press Save: it is used from the next run on, with nothing to restart. Your changes are kept in data/prompts/, so they survive restarts and rebuilds of the container. The prompts mention names of fields the AI has to fill (for example `is_job_posting` or `work_model`): keep those names, they come from the program. Don't edit a prompt while a run is in progress: that stops the run. The prompts are in English and stay that way, whatever language the interface is in."
+"prompts.caption" = "These are the instructions the AI follows in each step, in the language you chose at the top: each language has its own version, and a run uses the one of the language selected when it starts. Edit one and press Save: it is used from the next run on, with nothing to restart. Your changes are kept in data/prompts/, so they survive restarts and rebuilds of the container, and each language keeps its own. The prompts mention names of fields the AI has to fill and option values (for example `is_job_posting`, `work_model` or `remote`): keep those names in English, because the program reads them. Don't edit a prompt while a run is in progress: that stops the run."
 "prompts.parse.title" = "Read your CV"
 "prompts.parse.used_for" = "Profile tab, \"Analyze with AI\": turns your CV and notes into a draft profile."
 "prompts.query.title" = "Search queries"
@@ -403,7 +403,7 @@
 "prompts.extract.used_for" = "Run step \"Reading each job posting\": pulls the facts out of each page."
 "prompts.score.title" = "Score a job"
 "prompts.score.used_for" = "Run step \"Scoring the jobs\": judges how well each job fits you."
-"prompts.read_only" = "This prompt is set by the environment variable `{env_var}` (file `{path}`), so changes made here would not be used. Remove the variable to edit it here."
+"prompts.read_only" = "This prompt is set by the environment variable `{env_var}` (file `{path}`) for every language, so changes made here would not be used. Remove the variable to edit it here."
 "prompts.in_use" = "Prompt in use"
 "prompts.editor_label" = "Prompt"
 "prompts.read_error" = "{reason}\n\nUse \"Restore default\" to start again from the original."

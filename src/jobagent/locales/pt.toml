@@ -376,7 +376,7 @@
 
 # ----------------------------- prompts tab -----------------------------
 "prompts.title" = "Prompts"
-"prompts.caption" = "Estas são as instruções que a IA segue em cada etapa. Edite uma e pressione Salvar: ela é usada a partir da próxima execução, sem reiniciar nada. Suas alterações ficam em data/prompts/, então sobrevivem a reinicializações e reconstruções do contêiner. Os prompts citam nomes de campos que a IA precisa preencher (por exemplo `is_job_posting` ou `work_model`): mantenha esses nomes, eles vêm do programa. Não edite um prompt enquanto uma execução está em andamento: isso a interrompe. Os prompts estão em inglês e continuam assim, seja qual for o idioma da interface."
+"prompts.caption" = "Estas são as instruções que a IA segue em cada etapa, no idioma que você escolheu no topo: cada idioma tem a sua própria versão, e uma execução usa a do idioma selecionado quando começa. Edite uma e pressione Salvar: ela é usada a partir da próxima execução, sem reiniciar nada. Suas alterações ficam em data/prompts/, então sobrevivem a reinicializações e reconstruções do contêiner, e cada idioma mantém as suas. Os prompts citam nomes de campos que a IA precisa preencher e valores de opções (por exemplo `is_job_posting`, `work_model` ou `remote`): mantenha esses nomes em inglês, porque o programa os lê. Não edite um prompt enquanto uma execução está em andamento: isso a interrompe."
 "prompts.parse.title" = "Ler o seu currículo"
 "prompts.parse.used_for" = "Aba Perfil, \"Analisar com IA\": transforma seu currículo e suas anotações em um rascunho de perfil."
 "prompts.query.title" = "Consultas de busca"
@@ -385,7 +385,7 @@
 "prompts.extract.used_for" = "Etapa da execução \"Lendo cada vaga\": extrai os dados de cada página."
 "prompts.score.title" = "Pontuar uma vaga"
 "prompts.score.used_for" = "Etapa da execução \"Pontuando as vagas\": avalia o quanto cada vaga combina com você."
-"prompts.read_only" = "Este prompt é definido pela variável de ambiente `{env_var}` (arquivo `{path}`), então as alterações feitas aqui não seriam usadas. Remova a variável para editá-lo aqui."
+"prompts.read_only" = "Este prompt é definido pela variável de ambiente `{env_var}` (arquivo `{path}`) para todos os idiomas, então as alterações feitas aqui não seriam usadas. Remova a variável para editá-lo aqui."
 "prompts.in_use" = "Prompt em uso"
 "prompts.editor_label" = "Prompt"
 "prompts.read_error" = "{reason}\n\nUse \"Restaurar padrão\" para recomeçar a partir do original."

@@ -1,0 +1,7 @@
+Gib höchstens {max_queries} Suchanfragen zurück.
+
+Präferenzen:
+{preferences}
+
+Ausschlusskriterien (nie erwähnen):
+{dealbreakers}

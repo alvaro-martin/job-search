@@ -39,7 +39,7 @@ from logs import get_logger
 from paths import CONFIG_PATH
 from run_history import RunTrigger
 from runner import SETUP_STEP, PipelineError, run_pipeline
-from settings import ConfigError, Settings, load_settings
+from settings import ConfigError, Settings, load_settings, with_language
 from setup_check import check_keys
 
 log = get_logger(__name__)
@@ -590,7 +590,9 @@ def render() -> None:
 
     st.subheader(tr("run.title"))
     try:
-        settings = load_settings()  # read on every rerun, so edits to the config file apply at once
+        # Read on every rerun, so edits to the config file apply at once. The run follows the
+        # language you are looking at: it picks the prompts the AI steps use.
+        settings = with_language(load_settings(), language)
     except ConfigError as e:
         st.error(tr("run.settings_error", reason=str(e)))  # the problem is shown as written
         return

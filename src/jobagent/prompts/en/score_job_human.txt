@@ -1,0 +1,11 @@
+Candidate profile:
+{profile}
+
+Candidate preferences:
+{preferences}
+
+Candidate notes about what they do not want:
+{notes}
+
+Job:
+{job}

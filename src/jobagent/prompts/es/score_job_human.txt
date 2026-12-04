@@ -1,0 +1,11 @@
+Perfil del candidato:
+{profile}
+
+Preferencias del candidato:
+{preferences}
+
+Notas del candidato sobre lo que no quiere:
+{notes}
+
+Oferta:
+{job}

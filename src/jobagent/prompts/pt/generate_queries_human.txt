@@ -1,0 +1,7 @@
+Retorne no máximo {max_queries} consultas.
+
+Preferências:
+{preferences}
+
+Critérios eliminatórios (nunca os mencione):
+{dealbreakers}

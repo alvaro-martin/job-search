@@ -25,7 +25,14 @@ from schemas.job import JobExtraction
 from schemas.schemas import Dealbreakers, Preferences, Profile
 from run_history import Counters, RunHistory, RunTrigger
 from schemas.score import Aspect, JobScore
-from settings import FetchSettings, ModelSettings, ScoreSettings, SearchSettings, Settings
+from settings import (
+    FetchSettings,
+    ModelSettings,
+    ScoreSettings,
+    SearchSettings,
+    Settings,
+    UiSettings,
+)
 
 
 # ----------------------------- fakes -----------------------------------
@@ -87,15 +94,21 @@ class FakeScoreChain:
         return [judge(90 if i == 0 else 40) for i in range(len(inputs))]
 
 
+# The language of the prompts each step asked for, by step (cleared by the `fakes` fixture).
+LANGUAGES_USED: dict[str, str] = {}
+
+
 @pytest.fixture
 def fakes(monkeypatch, tmp_path):
     """Replace Tavily and the LLMs. Returns (the fake Tavily, the model name each step used)."""
     tavily = FakeTavily()
     models_used: dict[str, str] = {}
+    LANGUAGES_USED.clear()
 
     def fake_build_chain(step: str, chain):
-        def build_chain(model: str):
+        def build_chain(model: str, language: str = "en"):
             models_used[step] = model
+            LANGUAGES_USED[step] = language
             return chain
 
         return build_chain
@@ -119,9 +132,10 @@ def fakes(monkeypatch, tmp_path):
     return tavily, models_used
 
 
-def make_settings(min_score: int = 60) -> Settings:
+def make_settings(min_score: int = 60, language: str = "en") -> Settings:
     """Values that differ from every default, so a node that ignored them would be caught."""
     return Settings(
+        ui=UiSettings(language=language),
         search=SearchSettings(
             domains=["example.com"], time_range="day", results_per_query=3, max_queries=2
         ),
@@ -171,6 +185,12 @@ def test_every_node_uses_its_settings(fakes):
     assert "score >= 60" in Path(final["report_path"]).read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("language", ["en", "es", "pt", "de", "ru"])
+def test_every_ai_step_uses_the_prompts_of_the_settings_language(fakes, language):
+    build_graph().invoke(make_state(make_settings(language=language)))
+    assert LANGUAGES_USED == {"query": language, "extract": language, "score": language}
+
+
 def test_queries_already_in_the_state_are_searched_and_the_model_is_not_asked(fakes):
     tavily, models_used = fakes
     state = make_state(make_settings())
@@ -215,7 +235,7 @@ def test_a_run_is_recorded_in_the_history(fakes, tmp_path):
 
 
 def test_a_step_that_crashes_is_named_in_the_history(fakes, monkeypatch, tmp_path):
-    def broken(model):
+    def broken(model, language="en"):
         raise RuntimeError("model unavailable")
 
     monkeypatch.setattr(score_jobs, "build_chain", broken)

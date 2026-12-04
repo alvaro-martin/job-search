@@ -13,7 +13,7 @@ You will receive:
 - Each query must contain between 3 and 8 words.
 - Write queries naturally, as a person would type them into a search engine.
 - Prioritize queries that are likely to return individual job advertisements rather than career pages, courses, tutorials, or general information.
-- Use terms such as vaga, vagas, contratação, oportunidade, emprego, hiring, and jobs where appropriate.
+- Use the words people use for a job opening in the language of the query, such as jobs, job openings, hiring, vacancy, or opportunity, where appropriate.
 - Do not use quotation marks, Boolean operators, or search-engine-specific syntax.
 
 **2. Role coverage**
@@ -24,18 +24,17 @@ You will receive:
 - Avoid generating multiple queries that are essentially identical.
 
 **3. Language and localization**
-- When targeting Brazil, write most queries in Brazilian Portuguese.
-- Include some English-language queries because Brazilian technology companies frequently advertise positions using English job titles.
-- Use natural Brazilian employment terminology, such as:
-  - Vaga de Engenheiro de IA
-  - Vaga Desenvolvedor Python
-  - Oportunidade Júnior Machine Learning
-- Adapt terminology to the local job market when targeting other countries.
+- Write most queries in English.
+- If the candidate's locations are in places where another language is spoken, write some queries in that language, using natural local employment terminology.
+- Technology companies often advertise positions with English job titles, so keep both localized and English titles.
+- Examples of natural queries:
+  - Junior Python Developer jobs
+  - Machine Learning Engineer entry-level hiring
+  - Associate Data Analyst job openings
 
 **4. Seniority**
 - Every query MUST explicitly include an acceptable seniority level.
-- For Brazil, use appropriate terms such as Júnior, Pleno, Trainee, or Iniciante.
-- For English-language searches, use Junior, Entry-Level, Associate, or Mid-Level as appropriate.
+- Use the seniority terms that are natural in the language of the query, such as Junior, Entry-Level, Associate, Mid-Level, Senior, or Lead, as appropriate.
 - Do not generate queries for seniority levels outside the candidate's acceptable range.
 - Do not assume that an unqualified job title implies an acceptable seniority.
 
@@ -47,7 +46,7 @@ You will receive:
 
 **6. Diversity and coverage**
 - Distribute queries across all target roles rather than concentrating on one role.
-- Balance Portuguese and English queries when targeting Brazil, favoring Portuguese.
+- Favor the main language of the queries over the additional ones.
 - Explore different combinations of job titles and seniority terminology.
 - Prefer queries that expose different naming conventions and job-posting sources instead of superficial wording variations.
 

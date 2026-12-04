@@ -7,7 +7,8 @@ Steps:
 
 The redaction is best-effort: it removes what can be recognized by pattern. Your name and
 street address are NOT removed, because they can't be recognized reliably.
-The system prompt comes from prompt_store.py: you can edit it in the Prompts tab of the UI.
+The system prompt and the message sent after it come from prompt_store.py, in the language of
+the interface: you can edit the prompt in the Prompts tab of the UI.
 """
 
 import re
@@ -21,7 +22,8 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from pypdf import PdfReader
 
-from prompt_store import load_prompt
+from i18n import DEFAULT_LANGUAGE
+from prompt_store import load_human_template, load_prompt
 from schemas.user_profile import ProfileDraft
 
 load_dotenv()
@@ -29,14 +31,6 @@ load_dotenv()
 # The model is in the settings (see settings.py), under models.parse.
 MAX_CHARS = 30_000  # a CV is far shorter; this only guards against huge files
 MIN_PDF_CHARS = 100  # less text than this means the PDF is probably a scan (images)
-
-HUMAN_TEMPLATE = """Today's date: {today}
-
-CV text:
-{cv_text}
-
-Candidate's notes:
-{notes}"""
 
 
 class ProfileInputError(ValueError):
@@ -91,25 +85,31 @@ def redact_contact_data(text: str) -> str:
 
 
 # ----------------------------- 3. text -> draft profile ---------------
-def build_prompt() -> ChatPromptTemplate:
+def build_prompt(language: str = DEFAULT_LANGUAGE) -> ChatPromptTemplate:
     # SystemMessage is not treated as a template, so the prompt file can contain any characters.
-    system = SystemMessage(content=load_prompt("parse"))
-    return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
+    system = SystemMessage(content=load_prompt("parse", language))
+    human = load_human_template("parse", language)
+    return ChatPromptTemplate.from_messages([system, ("human", human)])
 
 
-def build_chain(model: str):
+def build_chain(model: str, language: str = DEFAULT_LANGUAGE):
     """Prompt -> LLM -> validated ProfileDraft object."""
     llm = init_chat_model(model, temperature=0)
-    return build_prompt() | llm.with_structured_output(ProfileDraft)
+    return build_prompt(language) | llm.with_structured_output(ProfileDraft)
 
 
-def parse_profile(cv_text: str = "", notes: str = "", *, model: str) -> ProfileDraft:
-    """Build a draft profile from CV text and/or the candidate's notes, using `model`."""
+def parse_profile(
+    cv_text: str = "", notes: str = "", *, model: str, language: str = DEFAULT_LANGUAGE
+) -> ProfileDraft:
+    """Build a draft profile from CV text and/or the candidate's notes, using `model`.
+
+    `language` picks the prompt (and so the language the AI answers in): the interface's.
+    """
     cv_text, notes = cv_text.strip(), notes.strip()
     if not cv_text and not notes:
         raise ProfileInputError("Upload a CV or write something about yourself first.")
 
-    draft = build_chain(model).invoke(
+    draft = build_chain(model, language).invoke(
         {
             "today": date.today().isoformat(),
             "cv_text": redact_contact_data(cv_text)[:MAX_CHARS] or "(none)",

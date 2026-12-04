@@ -1,0 +1,7 @@
+Fecha de hoy: {today}
+
+Texto del CV:
+{cv_text}
+
+Notas del candidato:
+{notes}
