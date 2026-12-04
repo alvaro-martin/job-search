@@ -34,9 +34,9 @@ class JobExtraction(StrictModel):
     salary_text: str | None = Field(
         None, description="Salary exactly as written in the posting; never convert it"
     )
-    posting_language: str | None = Field(None, description="ISO 639-1 code, e.g. 'pt' or 'en'")
+    posting_language: str | None = Field(None, description="ISO 639-1 code, e.g. 'en', 'es', 'ru'")
     posted_date: date | None = Field(None, description="Publication date, if the page shows it")
-    summary: str | None = Field(None, description="At most two sentences, in English")
+    summary: str | None = Field(None, description="At most two sentences, in the language the instructions ask for")
 
 
 class JobPosting(JobExtraction):

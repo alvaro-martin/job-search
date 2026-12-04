@@ -9,7 +9,7 @@ import generate_queries
 from generate_queries import generate_queries as generate_queries_node
 from generate_queries import parse_queries, request_queries
 from schemas.schemas import Dealbreakers, Preferences
-from settings import SearchSettings, Settings
+from settings import SearchSettings, Settings, UiSettings
 
 
 class FakeChain:
@@ -27,7 +27,7 @@ class FakeChain:
 @pytest.fixture
 def chain(monkeypatch):
     fake = FakeChain()
-    monkeypatch.setattr(generate_queries, "build_chain", lambda model: fake)
+    monkeypatch.setattr(generate_queries, "build_chain", lambda model, language="en": fake)
     return fake
 
 
@@ -35,7 +35,7 @@ def chain(monkeypatch):
 def no_model(monkeypatch):
     """For tests where the model must not be touched at all."""
 
-    def forbidden(model):
+    def forbidden(model, language="en"):
         raise AssertionError("the model must not be asked")
 
     monkeypatch.setattr(generate_queries, "build_chain", forbidden)
@@ -68,6 +68,20 @@ def test_typed_queries_are_not_cut_at_a_limit():
 
 
 # ----------------------------- asking the model ------------------------
+@pytest.mark.parametrize("language", ["en", "es", "pt", "de", "ru"])
+def test_the_queries_are_asked_with_the_prompt_of_the_settings_language(monkeypatch, language):
+    asked = []
+
+    def build_chain(model, language="en"):
+        asked.append((model, language))
+        return FakeChain()
+
+    monkeypatch.setattr(generate_queries, "build_chain", build_chain)
+    settings = Settings(ui=UiSettings(language=language))
+    request_queries(settings, Preferences(target_roles=["python developer"]), Dealbreakers())
+    assert asked == [(settings.models.query, language)]
+
+
 def test_the_model_is_asked_once_and_its_queries_are_cleaned_and_capped(chain):
     state = make_state(max_queries=2)
     queries = request_queries(state["settings"], state["preferences"], state["dealbreakers"])

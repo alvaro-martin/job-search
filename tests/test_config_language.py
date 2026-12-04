@@ -12,7 +12,7 @@ from config_store import (
     with_values,
 )
 from i18n import LANGUAGES
-from settings import ConfigError, Settings, load_settings
+from settings import ConfigError, Settings, load_settings, with_language
 
 # A config file as a person would have it: comments, a list, several tables.
 SAMPLE = """\
@@ -178,3 +178,23 @@ def test_adding_a_job_board_keeps_the_language(config):
     add_domain("example.com", config)
     reloaded = load_settings(config)
     assert "example.com" in reloaded.search.domains and reloaded.ui.language == "pt"
+
+
+# ----------------------------- the language of a run -------------------
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_a_run_follows_the_language_you_see(code):
+    settings = Settings()
+    changed = with_language(settings, code)
+    assert changed.ui.language == code
+    assert changed.search == settings.search and changed.models == settings.models  # only the language
+
+
+def test_the_same_language_gives_the_same_settings_object():
+    settings = Settings()
+    assert with_language(settings, "en") is settings
+
+
+def test_the_language_of_a_run_does_not_touch_the_saved_file(config):
+    saved = config.read_text(encoding="utf-8")
+    with_language(load_settings(config), "ru")
+    assert config.read_text(encoding="utf-8") == saved

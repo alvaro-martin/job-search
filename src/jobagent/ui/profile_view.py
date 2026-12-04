@@ -226,7 +226,8 @@ def analyze(uploaded, notes: str, language: str) -> None:
         model = load_settings().models.parse
         cv_text = extract_pdf_text(io.BytesIO(uploaded.getvalue())) if uploaded else ""
         with st.spinner(translate(language, "profile.analyze_spinner")):
-            draft = parse_profile(cv_text=cv_text, notes=notes, model=model)
+            # the prompt of the interface's language: the AI answers in it
+            draft = parse_profile(cv_text=cv_text, notes=notes, model=model, language=language)
     except (ConfigError, ProfileInputError) as e:
         st.error(str(e))  # written by the parser or the settings: shown as it came
         return

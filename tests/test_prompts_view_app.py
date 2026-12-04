@@ -1,9 +1,9 @@
 """The Prompts tab drawn headless (Streamlit AppTest) in every language.
 
-It checks that no language makes the tab raise an exception, that the prompt in the editor is
-the same text in every language (it is never translated), that what you typed is kept when the
-language changes, and that the messages are drawn in the language of the moment. The folder of
-customized prompts is a temporary one.
+It checks that no language makes the tab raise an exception, that the editor shows the prompt of
+the language of the interface, that each language keeps its own text and its own unsaved edit,
+and that the messages are drawn in the language of the moment. The folder of customized prompts
+is a temporary one.
 """
 
 import sys
@@ -76,48 +76,58 @@ def test_the_prompts_tab_draws_in_every_language(custom_dir, language):
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_prompts_are_the_same_english_text_in_every_language(custom_dir, language):
+def test_the_editor_shows_the_prompt_of_the_language_of_the_interface(custom_dir, language):
     at = app_in(language).run()
     for key in PROMPTS:
-        assert at.text_area(key=prompts_view.text_key(key)).value == prompt_store.load_default(key)
+        shown = at.text_area(key=prompts_view.text_key(key, language)).value
+        assert shown == prompt_store.load_default(key, language)
+        assert shown  # a real prompt, not an empty box
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_saving_a_prompt_writes_what_was_typed_and_says_so_in_the_chosen_language(
     custom_dir, language
 ):
-    typed = prompt_store.load_default("query") + "\nAlways answer in English."
+    typed = prompt_store.load_default("query", language) + "\nA line of mine."
     at = app_in(language).run()
-    at.text_area(key="prompt_text_query").set_value(typed)
+    at.text_area(key=f"prompt_text_{language}_query").set_value(typed)
     at.button(key="prompt_save_query").click().run()
     assert not at.exception, describe(at)
-    assert prompt_store.load_custom("query") == typed.strip()  # not translated, not changed
+    assert prompt_store.load_custom("query", language) == typed.strip()  # as typed, in its language
     assert translate(language, "prompts.saved") in texts(at.success), describe(at)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_prompt_that_is_too_long_is_refused_in_the_chosen_language(custom_dir, language):
     at = app_in(language).run()
-    at.text_area(key="prompt_text_query").set_value("x" * (MAX_PROMPT_CHARS + 1))
+    at.text_area(key=f"prompt_text_{language}_query").set_value("x" * (MAX_PROMPT_CHARS + 1))
     at.button(key="prompt_save_query").click().run()
     assert not at.exception, describe(at)
     expected = translate_plural(
         language, "prompts.error.too_long", MAX_PROMPT_CHARS + 1, limit=MAX_PROMPT_CHARS
     )
     assert expected in texts(at.error), describe(at)
-    assert prompt_store.load_custom("query") is None
+    assert prompt_store.load_custom("query", language) is None
 
 
-def test_changing_the_language_keeps_what_you_typed(custom_dir):
-    typed = prompt_store.load_default("score") + "\nA line I have not saved yet."
+def test_each_language_shows_its_own_prompt_and_keeps_its_own_unsaved_edit(custom_dir):
+    typed = prompt_store.load_default("score", "en") + "\nA line I have not saved yet."
     at = app_in("en").run()
-    at.text_area(key="prompt_text_score").set_value(typed).run()
-    for language in ("de", "ru", "es", "pt", "en"):
+    at.text_area(key="prompt_text_en_score").set_value(typed).run()
+    assert translate("en", "common.unsaved_changes") in texts(at.caption)
+
+    for language in ("de", "ru", "es", "pt"):
         at.session_state[LANGUAGE_KEY] = language
         at.run()
         assert not at.exception, describe(at)
-        assert at.text_area(key="prompt_text_score").value == typed
-        assert translate(language, "common.unsaved_changes") in texts(at.caption)
+        # another language: its own prompt, untouched by what was typed in English
+        shown = at.text_area(key=f"prompt_text_{language}_score").value
+        assert shown == prompt_store.load_default("score", language) and shown != typed
+
+    at.session_state[LANGUAGE_KEY] = "en"
+    at.run()
+    assert at.text_area(key="prompt_text_en_score").value == typed  # the English edit is still there
+    assert prompt_store.load_custom("score", "en") is None  # and it was never saved by switching
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

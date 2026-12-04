@@ -1,0 +1,7 @@
+Today's date: {today}
+
+CV text:
+{cv_text}
+
+Candidate's notes:
+{notes}
