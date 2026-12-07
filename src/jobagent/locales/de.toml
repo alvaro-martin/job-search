@@ -15,7 +15,7 @@
 # ----------------------------- app: title, language, main tabs ---------
 "app.title" = "Job Agent"
 "app.language.label" = "Sprache"
-"app.language.help" = "Sprache der Oberfläche. Berichte, Protokolle und die von der KI geschriebenen Texte bleiben auf Englisch."
+"app.language.help" = "Sprache der Oberfläche, der Berichte und der KI-Prompts. Protokolle bleiben auf Englisch."
 "app.language.not_saved" = "Die Sprache wurde geändert, konnte aber nicht für den nächsten Start gespeichert werden: {reason}"
 "app.tab.profile" = "Profil"
 "app.tab.prompts" = "Prompts"
@@ -105,7 +105,7 @@
 "jobs.details.why_fits" = "Warum sie passt"
 "jobs.details.aspects_caption" = "Punktzahl je Aspekt (leer bedeutet: Die Anzeige enthielt nicht genug Informationen)"
 "jobs.details.no_page" = "Die Seite dieser Stelle wurde nicht gelesen, oder die gespeicherten Details stammen aus einer älteren Version."
-"jobs.details.unverified" = "In der Anzeige nicht angegeben: {items}"
+"jobs.details.unverified" = "Konnte nicht geprüft werden: {items}"
 "jobs.details.json" = "Alles, was wir extrahiert haben (JSON)"
 
 "jobs.fact.company" = "Unternehmen"
@@ -306,6 +306,10 @@
 "value.salary_period.month" = "Monat"
 "value.salary_period.year" = "Jahr"
 
+"value.unverified.work_model" = "Arbeitsmodell nicht angegeben"
+"value.unverified.contract_type" = "Vertragsart nicht angegeben"
+"value.unverified.posted_date" = "Veröffentlichungsdatum nicht angegeben"
+
 # ----------------------------- profile tab -----------------------------
 "profile.load_error" = "Das gespeicherte Profil konnte nicht gelesen werden, es wird leer begonnen: {reason}"
 "profile.step1.title" = "1. Erzähl uns von dir"
@@ -404,3 +408,31 @@
 "prompts.error.too_long#other" = "Der Prompt hat {count:,} Zeichen, das Limit liegt bei {limit:,}. Er wird bei jedem KI-Aufruf gesendet, ein langer Prompt ist daher langsam und kostet mehr."
 "prompts.error.save_failed" = "Nicht gespeichert. {reason}"
 "prompts.error.restore_failed" = "Der Standard wurde nicht wiederhergestellt. {reason}"
+
+# ----------------------------- reasons of a rejection -----------------
+"reason.title_keyword" = "ausgeschlossenes Wort '{term}' im Titel"
+"reason.title_stack" = "ausgeschlossener Stack '{term}' im Titel"
+"reason.not_a_posting" = "keine einzelne, offene Stellenanzeige (Übersichtsseite oder anderes)"
+"reason.required_stack" = "ausgeschlossener Stack '{term}' wird verlangt"
+"reason.company" = "ausgeschlossenes Unternehmen '{term}'"
+"reason.work_model" = "Arbeitsmodell '{work_model}' ist ausgeschlossen"
+"reason.contract_types" = "alle angebotenen Vertragsarten sind ausgeschlossen ({offered})"
+"reason.too_old#one" = "vor {count} Tag veröffentlicht (max. {max})"
+"reason.too_old#other" = "vor {count} Tagen veröffentlicht (max. {max})"
+"reason.breaks_notes" = "verstößt gegen deine Notizen: {notes}"
+"reason.breaks_notes_unexplained" = "verstößt gegen deine Notizen: siehe Stelle"
+"reason.low_score" = "Punktzahl {score} liegt unter {min_score}: {summary}"
+
+# ----------------------------- the report (write_report.py) ----------
+"report.title" = "Stellenbericht - {date}"
+"report.summary" = "Suchergebnisse: {results} · neue Stellen: {new} · abgelehnt: {rejected} · Treffer (Punktzahl >= {min_score}): {matches}"
+"report.summary_with_retry" = "Suchergebnisse: {results} · neue Stellen: {new} · abgelehnt: {rejected} · Treffer (Punktzahl >= {min_score}): {matches} · im nächsten Durchlauf zu wiederholen: {retry}"
+"report.no_matches" = "Diesmal keine neuen passenden Stellen."
+"report.no_title" = "(kein Titel)"
+"report.open_posting" = "Stellenanzeige öffnen"
+"report.salary" = "Gehalt: {value}"
+"report.required_stack" = "Verlangter Stack: {value}"
+"report.nice_to_have" = "Wünschenswert: {value}"
+"report.why" = "Begründung: {value}"
+"report.scores" = "Punktzahlen: {value}"
+"report.unverified" = "Nicht geprüft: {items}"

@@ -6,6 +6,7 @@ from schemas.job import JobPosting
 from schemas.schemas import Dealbreakers
 from schemas.score import Aspect, JobScore
 from filter_jobs import check_job
+from reasons import reason_text
 from score_jobs import total_score
 from settings import ScoreWeights
 
@@ -47,5 +48,6 @@ def make_job(posted: date) -> JobPosting:
 def test_max_age_comes_from_the_argument():
     job, today = make_job(date(2026, 11, 1)), date(2026, 11, 20)  # 19 days old
     reason, _ = check_job(job, Dealbreakers(), today, max_age_days=7)
-    assert reason == "posted 19 days ago (max 7)"
+    # stored without a language; the English sentence is the one the log shows
+    assert reason_text(reason, "en") == "posted 19 days ago (max 7)"
     assert check_job(job, Dealbreakers(), today, max_age_days=30) == (None, [])

@@ -15,7 +15,7 @@
 # ----------------------------- app: title, language, main tabs ---------
 "app.title" = "Job Agent"
 "app.language.label" = "Язык"
-"app.language.help" = "Язык интерфейса. Отчёты, журналы и тексты, написанные ИИ, остаются на английском."
+"app.language.help" = "Язык интерфейса, отчётов и промптов ИИ. Журналы остаются на английском."
 "app.language.not_saved" = "Язык изменён, но его не удалось сохранить для следующего запуска: {reason}"
 "app.tab.profile" = "Профиль"
 "app.tab.prompts" = "Prompts"
@@ -107,7 +107,7 @@
 "jobs.details.why_fits" = "Почему она подходит"
 "jobs.details.aspects_caption" = "Оценка по аспектам (пусто — в вакансии недостаточно информации)"
 "jobs.details.no_page" = "Страница этой вакансии не была прочитана, или её сохранённые данные относятся к старой версии."
-"jobs.details.unverified" = "Не указано в вакансии: {items}"
+"jobs.details.unverified" = "Не удалось проверить: {items}"
 "jobs.details.json" = "Всё, что мы извлекли (JSON)"
 
 "jobs.fact.company" = "Компания"
@@ -321,6 +321,10 @@
 "value.salary_period.month" = "месяц"
 "value.salary_period.year" = "год"
 
+"value.unverified.work_model" = "формат работы не указан"
+"value.unverified.contract_type" = "тип договора не указан"
+"value.unverified.posted_date" = "дата публикации не указана"
+
 # ----------------------------- profile tab -----------------------------
 "profile.load_error" = "Не удалось прочитать сохранённый профиль, начинаем с пустого: {reason}"
 "profile.step1.title" = "1. Расскажите о себе"
@@ -420,3 +424,32 @@
 "prompts.error.too_long#many" = "В промпте {count:,} символов, а лимит — {limit:,}. Он отправляется с каждым вызовом ИИ, поэтому длинный промпт работает медленно и стоит дороже."
 "prompts.error.save_failed" = "Не сохранено. {reason}"
 "prompts.error.restore_failed" = "Промпт по умолчанию не возвращён. {reason}"
+
+# ----------------------------- reasons of a rejection -----------------
+"reason.title_keyword" = "исключённое слово «{term}» в названии"
+"reason.title_stack" = "исключённый стек «{term}» в названии"
+"reason.not_a_posting" = "не одна открытая вакансия (страница со списком или другое)"
+"reason.required_stack" = "требуется исключённый стек «{term}»"
+"reason.company" = "исключённая компания «{term}»"
+"reason.work_model" = "формат работы «{work_model}» исключён"
+"reason.contract_types" = "все предложенные типы договора исключены ({offered})"
+"reason.too_old#one" = "опубликована {count} день назад (макс. {max})"
+"reason.too_old#few" = "опубликована {count} дня назад (макс. {max})"
+"reason.too_old#many" = "опубликована {count} дней назад (макс. {max})"
+"reason.breaks_notes" = "противоречит вашим заметкам: {notes}"
+"reason.breaks_notes_unexplained" = "противоречит вашим заметкам: см. вакансию"
+"reason.low_score" = "оценка {score} ниже {min_score}: {summary}"
+
+# ----------------------------- the report (write_report.py) ----------
+"report.title" = "Отчёт о вакансиях - {date}"
+"report.summary" = "Результатов поиска: {results} · новых вакансий: {new} · отклонено: {rejected} · подходящих (оценка >= {min_score}): {matches}"
+"report.summary_with_retry" = "Результатов поиска: {results} · новых вакансий: {new} · отклонено: {rejected} · подходящих (оценка >= {min_score}): {matches} · повторить в следующем запуске: {retry}"
+"report.no_matches" = "На этот раз новых подходящих вакансий нет."
+"report.no_title" = "(без названия)"
+"report.open_posting" = "Открыть вакансию"
+"report.salary" = "Зарплата: {value}"
+"report.required_stack" = "Обязательный стек: {value}"
+"report.nice_to_have" = "Желательно: {value}"
+"report.why" = "Причина: {value}"
+"report.scores" = "Оценки: {value}"
+"report.unverified" = "Не проверено: {items}"

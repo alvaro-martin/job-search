@@ -15,6 +15,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger
 from i18n import DEFAULT_LANGUAGE
+from reasons import make_reason, reason_text
 from prompt_store import load_human_template, load_prompt
 from schemas.job import JobExtraction, JobPosting
 from schemas.search_hit import RejectedHit
@@ -62,9 +63,9 @@ def extract_jobs(state: State) -> dict:
             log.warning("extraction failed for %s: %s", hit.url, result)
             failed += 1
         elif not result.is_job_posting:
-            reason = "not a single, open job posting (listing page or other)"
+            reason = make_reason("not_a_posting")
             rejected.append(RejectedHit(hit=hit, reason=reason))
-            log.debug("rejected: %s (%s)", hit.title, reason)
+            log.debug("rejected: %s (%s)", hit.title, reason_text(reason))  # logs: English
         else:
             jobs.append(JobPosting(url=hit.url, **result.model_dump()))
             kept.append(hit)

@@ -44,5 +44,6 @@ class JobPosting(JobExtraction):
 
     url: str
     # Set by the filter, not by the LLM: things the page doesn't say that we would have
-    # liked to check (e.g. "work model not stated"). The job is kept, but flagged.
+    # liked to check, as codes (e.g. "work_model", see filter_jobs.UNVERIFIED_CODES). The job is
+    # kept, but flagged. Jobs saved by older versions hold English text here instead.
     unverified: list[str] = Field(default_factory=list)

@@ -16,6 +16,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger, log_rejected
 from i18n import DEFAULT_LANGUAGE
+from reasons import make_reason
 from prompt_store import load_human_template, load_prompt
 from schemas.score import JobScore, ScoredJob
 from schemas.search_hit import RejectedHit
@@ -87,10 +88,15 @@ def score_jobs(state: State) -> dict:
             continue
 
         total = total_score(details, weights)
-        if details.violates_notes:
-            reason = f"breaks your notes: {details.notes_reason or 'see job'}"
+        # Stored without a language (see reasons.py); the AI's own words stay inside as values.
+        if details.violates_notes and details.notes_reason:
+            reason = make_reason("breaks_notes", notes=details.notes_reason)
+        elif details.violates_notes:
+            reason = make_reason("breaks_notes_unexplained")
         elif total < min_score:
-            reason = f"score {total} is below {min_score}: {details.summary}"
+            reason = make_reason(
+                "low_score", score=total, min_score=min_score, summary=details.summary
+            )
         else:
             reason = None
 

@@ -8,6 +8,7 @@ A translation is only what is shown: column headers (column_config) and the name
 (i18n.translate_value). The one place where text comes back from the screen is the Application
 column of the table (a dropdown cell holds the label of the chosen status); it is turned back
 into a status with the labels of the language that built the table (changed_applications).
+The reason of a rejection is stored without a language (reasons.py) and shown with reason_text().
 """
 
 from datetime import datetime
@@ -17,7 +18,10 @@ import pandas as pd
 import streamlit as st
 
 import write_report
-from i18n import current_language, t, tn, translate, translate_value, value_label
+from i18n import (
+    DEFAULT_LANGUAGE, current_language, t, tn, translate, translate_value, value_label,
+)
+from reasons import reason_text
 from job_store import ApplicationStatus, JobStatus, JobStore, StoredJob
 from run_history import RunHistory, RunRecord
 from schemas.score import JobScore
@@ -88,7 +92,10 @@ def job_matches(
     min_score: int,
     query: str,
     applications: list[ApplicationStatus] | None = None,
+    language: str = DEFAULT_LANGUAGE,
 ) -> bool:
+    """Whether a job passes the filters. The search looks at the reason as it is shown in
+    `language` (the same text as the Why column), not at what the database stores."""
     if job.status not in statuses:
         return False
     if applications is not None and job.application_status not in applications:
@@ -96,7 +103,7 @@ def job_matches(
     if min_score > 0 and (job.score is None or job.score < min_score):
         return False  # jobs rejected before scoring have no score
     if query.strip():
-        parts = [job.title, job.reason or ""]
+        parts = [job.title, reason_text(job.reason, language) or ""]
         if job.job:
             parts += [job.job.company or "", job.job.location or "", *job.job.required_stack]
         if normalize_text(query.strip()) not in normalize_text(" ".join(parts)):
@@ -141,7 +148,7 @@ def to_dataframe(jobs: list[StoredJob], language: str) -> pd.DataFrame:
                     if j.job and j.job.work_model
                     else None
                 ),
-                COL_WHY: j.reason,
+                COL_WHY: reason_text(j.reason, language),
                 COL_FIRST_SEEN: j.first_seen,
                 COL_LINK: safe_link(j.url),
             }
@@ -278,7 +285,9 @@ def show_details(j: StoredJob, language: str) -> None:
     if j.reason:
         rejected = j.status == JobStatus.REJECTED
         why = "jobs.details.why_rejected" if rejected else "jobs.details.why_fits"
-        st.write(t("common.label_value", label=t(why), value=j.reason))  # the reason is AI text
+        # A rejection is decoded into a sentence of the language; the fit summary of a kept job
+        # (written by the AI) has no marker and is shown as it is.
+        st.write(t("common.label_value", label=t(why), value=reason_text(j.reason, language)))
 
     if j.details:
         st.caption(t("jobs.details.aspects_caption"))
@@ -317,7 +326,9 @@ def show_details(j: StoredJob, language: str) -> None:
     if job.summary:
         st.write(t("common.label_value", label=t("jobs.fact.summary"), value=job.summary))
     if job.unverified:
-        st.warning(t("jobs.details.unverified", items=", ".join(job.unverified)))
+        # codes since stage 4c; older jobs hold English text, shown as it is
+        items = ", ".join(translate_value(language, "unverified", f) for f in job.unverified)
+        st.warning(t("jobs.details.unverified", items=items))
     with st.expander(t("jobs.details.json")):
         st.json(job.model_dump(mode="json"))
 
@@ -351,7 +362,9 @@ def render_jobs() -> None:
     min_score = c3.slider(t("jobs.filter.min_score"), 0, 100, 0, key="jobs_min_score")
     query = c4.text_input(t("jobs.filter.search"), key="jobs_query")
 
-    shown = [j for j in jobs if job_matches(j, statuses, min_score, query, applications)]
+    shown = [
+        j for j in jobs if job_matches(j, statuses, min_score, query, applications, language)
+    ]
     st.caption(tn("jobs.count", len(jobs), shown=len(shown), total=len(jobs)))
     if not shown:
         st.info(t("jobs.no_match"))
@@ -394,7 +407,8 @@ def render_reports() -> None:
         t("jobs.reports.select"), files, key="report_choice",
         format_func=lambda p: p.stem.removeprefix("report_").replace("_", " "),
     )
-    text = chosen.read_text(encoding="utf-8")  # the report is written in English by the agent
+    # A report is shown as it was written, in the language of the run that wrote it.
+    text = chosen.read_text(encoding="utf-8")
     st.download_button(
         t("jobs.reports.download"), data=text, file_name=chosen.name, mime="text/markdown"
     )

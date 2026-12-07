@@ -17,7 +17,7 @@
 # ----------------------------- app: title, language, main tabs ---------
 "app.title" = "Job Agent"
 "app.language.label" = "Idioma"
-"app.language.help" = "Idioma da interface. Os relatórios, os registros e os textos escritos pela IA continuam em inglês."
+"app.language.help" = "Idioma da interface, dos relatórios e dos prompts da IA. Os registros continuam em inglês."
 "app.language.not_saved" = "O idioma foi alterado, mas não foi possível salvá-lo para a próxima inicialização: {reason}"
 "app.tab.profile" = "Perfil"
 "app.tab.prompts" = "Prompts"
@@ -107,7 +107,7 @@
 "jobs.details.why_fits" = "Por que combina com você"
 "jobs.details.aspects_caption" = "Pontuação por aspecto (vazio significa que a vaga não deu informações suficientes)"
 "jobs.details.no_page" = "A página desta vaga não foi lida, ou os detalhes salvos são de uma versão anterior."
-"jobs.details.unverified" = "Não informado na vaga: {items}"
+"jobs.details.unverified" = "Não foi possível verificar: {items}"
 "jobs.details.json" = "Tudo o que extraímos (JSON)"
 
 "jobs.fact.company" = "Empresa"
@@ -308,6 +308,10 @@
 "value.salary_period.month" = "mês"
 "value.salary_period.year" = "ano"
 
+"value.unverified.work_model" = "modelo de trabalho não informado"
+"value.unverified.contract_type" = "tipo de contrato não informado"
+"value.unverified.posted_date" = "data de publicação não informada"
+
 # ----------------------------- profile tab -----------------------------
 "profile.load_error" = "Não foi possível ler o perfil salvo, começando vazio: {reason}"
 "profile.step1.title" = "1. Conte-nos sobre você"
@@ -406,3 +410,31 @@
 "prompts.error.too_long#other" = "O prompt tem {count:,} caracteres e o limite é {limit:,}. Ele é enviado a cada chamada de IA, então um prompt longo é lento e custa mais."
 "prompts.error.save_failed" = "Não foi salvo. {reason}"
 "prompts.error.restore_failed" = "O padrão não foi restaurado. {reason}"
+
+# ----------------------------- reasons of a rejection -----------------
+"reason.title_keyword" = "palavra excluída '{term}' no título"
+"reason.title_stack" = "stack excluída '{term}' no título"
+"reason.not_a_posting" = "não é uma vaga única e aberta (página de listagem ou outra)"
+"reason.required_stack" = "a stack excluída '{term}' é exigida"
+"reason.company" = "empresa excluída '{term}'"
+"reason.work_model" = "o modelo de trabalho '{work_model}' está excluído"
+"reason.contract_types" = "todos os tipos de contrato oferecidos estão excluídos ({offered})"
+"reason.too_old#one" = "publicada há {count} dia (máx. {max})"
+"reason.too_old#other" = "publicada há {count} dias (máx. {max})"
+"reason.breaks_notes" = "não atende às suas notas: {notes}"
+"reason.breaks_notes_unexplained" = "não atende às suas notas: veja a vaga"
+"reason.low_score" = "a pontuação {score} é menor que {min_score}: {summary}"
+
+# ----------------------------- the report (write_report.py) ----------
+"report.title" = "Relatório de vagas - {date}"
+"report.summary" = "Resultados da busca: {results} · vagas novas: {new} · rejeitadas: {rejected} · compatíveis (pontuação >= {min_score}): {matches}"
+"report.summary_with_retry" = "Resultados da busca: {results} · vagas novas: {new} · rejeitadas: {rejected} · compatíveis (pontuação >= {min_score}): {matches} · para tentar de novo na próxima execução: {retry}"
+"report.no_matches" = "Desta vez não há vagas compatíveis novas."
+"report.no_title" = "(sem título)"
+"report.open_posting" = "Abrir a vaga"
+"report.salary" = "Salário: {value}"
+"report.required_stack" = "Stack exigida: {value}"
+"report.nice_to_have" = "Desejável: {value}"
+"report.why" = "Motivo: {value}"
+"report.scores" = "Pontuações: {value}"
+"report.unverified" = "Não verificado: {items}"

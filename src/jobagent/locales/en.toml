@@ -17,7 +17,7 @@
 # ----------------------------- app: title, language, main tabs ---------
 "app.title" = "Job Agent"
 "app.language.label" = "Language"
-"app.language.help" = "Language of the interface. Reports, logs and the texts written by the AI stay in English."
+"app.language.help" = "Language of the interface, of the reports and of the AI prompts. Logs stay in English."
 "app.language.not_saved" = "The language was changed, but it could not be saved for the next start: {reason}"
 "app.tab.profile" = "Profile"
 "app.tab.prompts" = "Prompts"
@@ -112,7 +112,7 @@
 "jobs.details.why_fits" = "Why it fits"
 "jobs.details.aspects_caption" = "Score per aspect (empty means the posting didn't give enough information)"
 "jobs.details.no_page" = "The page was not read for this job, or its saved details are from an older version."
-"jobs.details.unverified" = "Not stated in the posting: {items}"
+"jobs.details.unverified" = "Could not be checked: {items}"
 "jobs.details.json" = "Everything we extracted (JSON)"
 
 "jobs.fact.company" = "Company"
@@ -323,6 +323,11 @@
 "value.salary_period.month" = "month"
 "value.salary_period.year" = "year"
 
+# what a posting did not say (filter_jobs.UNVERIFIED_CODES)
+"value.unverified.work_model" = "work model not stated"
+"value.unverified.contract_type" = "contract type not stated"
+"value.unverified.posted_date" = "posting date not stated"
+
 # ----------------------------- profile tab -----------------------------
 "profile.load_error" = "Could not read the saved profile, starting empty: {reason}"
 "profile.step1.title" = "1. Tell us about you"
@@ -424,3 +429,34 @@
 "prompts.error.too_long#other" = "The prompt has {count:,} characters and the limit is {limit:,}. It is sent with every AI call, so a long one is slow and costs more."
 "prompts.error.save_failed" = "Not saved. {reason}"
 "prompts.error.restore_failed" = "The default was not restored. {reason}"
+
+# ----------------------------- reasons of a rejection -----------------
+# Stored without a language (reasons.py) and shown in the Why column, the details and the log.
+# {term} is a word from your dealbreakers; {notes} and {summary} are written by the AI.
+"reason.title_keyword" = "title keyword '{term}' in title"
+"reason.title_stack" = "excluded stack '{term}' in title"
+"reason.not_a_posting" = "not a single, open job posting (listing page or other)"
+"reason.required_stack" = "excluded stack '{term}' is required"
+"reason.company" = "excluded company '{term}'"
+"reason.work_model" = "work model '{work_model}' is excluded"
+"reason.contract_types" = "all the contract types offered are excluded ({offered})"
+"reason.too_old#one" = "posted {count} day ago (max {max})"
+"reason.too_old#other" = "posted {count} days ago (max {max})"
+"reason.breaks_notes" = "breaks your notes: {notes}"
+"reason.breaks_notes_unexplained" = "breaks your notes: see job"
+"reason.low_score" = "score {score} is below {min_score}: {summary}"
+
+# ----------------------------- the report (write_report.py) ----------
+# Written once, in the language of the run. The date keeps the format YYYY-MM-DD.
+"report.title" = "Job report - {date}"
+"report.summary" = "Search results: {results} · new jobs: {new} · rejected: {rejected} · matches (score >= {min_score}): {matches}"
+"report.summary_with_retry" = "Search results: {results} · new jobs: {new} · rejected: {rejected} · matches (score >= {min_score}): {matches} · to retry next run: {retry}"
+"report.no_matches" = "No new matching jobs this time."
+"report.no_title" = "(no title)"
+"report.open_posting" = "Open the posting"
+"report.salary" = "Salary: {value}"
+"report.required_stack" = "Required stack: {value}"
+"report.nice_to_have" = "Nice to have: {value}"
+"report.why" = "Why: {value}"
+"report.scores" = "Scores: {value}"
+"report.unverified" = "Unverified: {items}"

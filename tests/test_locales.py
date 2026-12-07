@@ -14,6 +14,7 @@ import pytest
 
 import i18n
 from config_store import WEIGHT_NAMES
+from filter_jobs import UNVERIFIED_CODES
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, LOCALES_DIR, load_messages, placeholders
 from job_store import ApplicationStatus, JobStatus
 from run_history import RunStatus, RunTrigger
@@ -37,6 +38,7 @@ VALUE_GROUPS = {
     "time_range": ["day", "week", "month", "year"],  # tests/test_run_view.py checks it is complete
     "language_level": [level.value for level in LanguageLevel],  # the Profile tab
     "salary_period": ["month", "year"],  # tests/test_profile_view.py checks it is complete
+    "unverified": UNVERIFIED_CODES,  # what a posting did not say (filter_jobs.py)
 }
 
 # The groups whose names are shown in a table cell and read back from it: a name must belong to
@@ -218,8 +220,13 @@ def test_no_example_outside_portuguese_is_brazilian(language):
 
 
 # ----------------------------- keys in the code ------------------------
+# Modules outside ui/ that write texts the user reads: the reasons of a rejection and the report.
+NON_UI_SOURCES = ["reasons.py", "write_report.py"]
+
+
 def ui_sources() -> list[Path]:
-    return sorted((JOBAGENT / "ui").glob("*.py"))
+    """The files whose keys are checked: the screens, plus the user-facing non-UI modules."""
+    return sorted((JOBAGENT / "ui").glob("*.py")) + [JOBAGENT / name for name in NON_UI_SOURCES]
 
 
 def keys_in_the_code() -> set[str]:
