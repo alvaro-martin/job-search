@@ -513,3 +513,12 @@
 "validation.no_weight" = "хотя бы один вес должен быть больше 0"
 "validation.unknown_language" = "{code} — не язык интерфейса; используйте один из: {codes}"
 "validation.salary_min_above_max" = "минимум не может быть больше максимума"
+
+# ----------------------------- errors of the prompts (PromptError) ----
+"error.prompt.unknown" = "Неизвестный промпт {name}. Доступные промпты: {prompts}."
+"error.prompt.read_failed" = "Не удалось прочитать файл промпта {path}: {reason}"
+"error.prompt.env_file_empty" = "Файл промпта {path} ({env_var}) пуст."
+"error.prompt.empty" = "Промпт пуст. Напишите инструкции или восстановите значение по умолчанию."
+"error.prompt.too_long" = "Промпт слишком длинный. Длина: {length}. Лимит: {limit}. Он отправляется при каждом обращении к ИИ, поэтому длинный промпт работает медленнее и стоит дороже."
+"error.prompt.save_failed" = "Не удалось сохранить промпт в {path}: {reason}"
+"error.prompt.delete_failed" = "Не удалось удалить {path}: {reason}"

@@ -36,6 +36,7 @@ from dotenv import load_dotenv
 
 from i18n import DEFAULT_LANGUAGE, LANGUAGES
 from paths import CUSTOM_PROMPTS_DIR, DEFAULT_PROMPTS_DIR
+from user_errors import UserError
 
 load_dotenv()  # the environment variables below may be set in the .env file
 
@@ -43,8 +44,9 @@ load_dotenv()  # the environment variables below may be set in the .env file
 MAX_PROMPT_CHARS = 20_000
 
 
-class PromptError(Exception):
-    """A prompt can't be read or saved. The message is written to be shown in the UI."""
+class PromptError(UserError):
+    """A prompt can't be read or saved. str() is the English text; the UI shows
+    user_errors.error_text(error, language). Raise it with a key of "error.prompt.*"."""
 
 
 class PromptSource(StrEnum):
@@ -95,7 +97,7 @@ def _info(key: str) -> PromptInfo:
     try:
         return PROMPTS[key]
     except KeyError:
-        raise PromptError(f"Unknown prompt {key!r}. The prompts are: {', '.join(PROMPTS)}.") from None
+        raise PromptError("error.prompt.unknown", name=repr(key), prompts=", ".join(PROMPTS)) from None
 
 
 def _language(language: str) -> str:
@@ -137,7 +139,7 @@ def _read(path: Path) -> str:
         # utf-8-sig also accepts a file saved with a BOM, as some Windows editors do
         return path.read_text(encoding="utf-8-sig").strip()
     except (OSError, UnicodeDecodeError) as e:
-        raise PromptError(f"Could not read the prompt file {path}: {e}") from e
+        raise PromptError("error.prompt.read_failed", path=str(path), reason=str(e)) from e
 
 
 def load_default(key: str, language: str = DEFAULT_LANGUAGE) -> str:
@@ -178,7 +180,9 @@ def load_prompt(key: str, language: str = DEFAULT_LANGUAGE) -> str:
     if override is not None:
         text = _read(override)
         if not text:
-            raise PromptError(f"The prompt file {override} ({_info(key).env_var}) is empty.")
+            raise PromptError(
+                "error.prompt.env_file_empty", path=str(override), env_var=_info(key).env_var
+            )
         return text
     return load_custom(key, language) or load_default(key, language)
 
@@ -188,11 +192,10 @@ def save_prompt(key: str, text: str, language: str = DEFAULT_LANGUAGE) -> None:
     default = load_default(key, language)  # also checks that the key is known
     text = text.replace("\r\n", "\n").strip()
     if not text:
-        raise PromptError("The prompt is empty. Write the instructions, or restore the default.")
+        raise PromptError("error.prompt.empty")
     if len(text) > MAX_PROMPT_CHARS:
         raise PromptError(
-            f"The prompt has {len(text):,} characters and the limit is {MAX_PROMPT_CHARS:,}. "
-            "It is sent with every AI call, so a long one is slow and costs more."
+            "error.prompt.too_long", length=f"{len(text):,}", limit=f"{MAX_PROMPT_CHARS:,}"
         )
     if text == default:
         reset_prompt(key, language)  # nothing customized: keep following the default
@@ -210,7 +213,7 @@ def save_prompt(key: str, text: str, language: str = DEFAULT_LANGUAGE) -> None:
             legacy_path(key).unlink(missing_ok=True)  # the new copy replaces the old location
     except OSError as e:
         temp.unlink(missing_ok=True)
-        raise PromptError(f"Could not save the prompt to {path}: {e}") from e
+        raise PromptError("error.prompt.save_failed", path=str(path), reason=str(e)) from e
 
 
 def reset_prompt(key: str, language: str = DEFAULT_LANGUAGE) -> None:
@@ -222,4 +225,4 @@ def reset_prompt(key: str, language: str = DEFAULT_LANGUAGE) -> None:
         try:
             path.unlink(missing_ok=True)
         except OSError as e:
-            raise PromptError(f"Could not delete {path}: {e}") from e
+            raise PromptError("error.prompt.delete_failed", path=str(path), reason=str(e)) from e

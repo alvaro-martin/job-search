@@ -492,3 +492,12 @@
 "validation.no_weight" = "mindestens ein Gewicht muss größer als 0 sein"
 "validation.unknown_language" = "{code} ist keine Sprache der Oberfläche; verwende eine von {codes}"
 "validation.salary_min_above_max" = "das Minimum darf nicht größer als das Maximum sein"
+
+# ----------------------------- errors of the prompts (PromptError) ----
+"error.prompt.unknown" = "Unbekannter Prompt {name}. Die Prompts sind: {prompts}."
+"error.prompt.read_failed" = "Die Prompt-Datei {path} konnte nicht gelesen werden: {reason}"
+"error.prompt.env_file_empty" = "Die Prompt-Datei {path} ({env_var}) ist leer."
+"error.prompt.empty" = "Der Prompt ist leer. Schreibe die Anweisungen oder stelle den Standard wieder her."
+"error.prompt.too_long" = "Der Prompt ist zu lang. Länge: {length}. Grenze: {limit}. Er wird bei jedem KI-Aufruf mitgesendet, ein langer Prompt ist daher langsam und kostet mehr."
+"error.prompt.save_failed" = "Der Prompt konnte nicht in {path} gespeichert werden: {reason}"
+"error.prompt.delete_failed" = "{path} konnte nicht gelöscht werden: {reason}"

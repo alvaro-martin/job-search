@@ -172,3 +172,16 @@ def test_an_empty_profile_input_is_explained_in_the_language():
         parse_profile("", "  ", model="fake:model")
     assert str(error.value) == "Upload a CV or write something about yourself first."
     assert error_text(error.value, "es") == translate("es", "error.profile.no_input")
+
+
+def test_a_prompt_error_is_explained_in_the_language(tmp_path, monkeypatch):
+    import prompt_store
+    from prompt_store import PromptError
+
+    with pytest.raises(PromptError) as error:
+        prompt_store.save_prompt("parse", "   ", "es")
+    assert str(error.value) == "The prompt is empty. Write the instructions, or restore the default."
+    assert error_text(error.value, "es") == translate("es", "error.prompt.empty")
+    with pytest.raises(PromptError) as error:
+        prompt_store.save_prompt("parse", "x" * (prompt_store.MAX_PROMPT_CHARS + 1), "de")
+    assert "Länge:" in error_text(error.value, "de") and "Length:" in str(error.value)

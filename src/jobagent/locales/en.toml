@@ -520,3 +520,12 @@
 "validation.no_weight" = "at least one weight must be above 0"
 "validation.unknown_language" = "{code} is not a language of the interface; use one of {codes}"
 "validation.salary_min_above_max" = "min cannot be greater than max"
+
+# ----------------------------- errors of the prompts (PromptError) ----
+"error.prompt.unknown" = "Unknown prompt {name}. The prompts are: {prompts}."
+"error.prompt.read_failed" = "Could not read the prompt file {path}: {reason}"
+"error.prompt.env_file_empty" = "The prompt file {path} ({env_var}) is empty."
+"error.prompt.empty" = "The prompt is empty. Write the instructions, or restore the default."
+"error.prompt.too_long" = "The prompt is too long. Length: {length}. Limit: {limit}. It is sent with every AI call, so a long one is slow and costs more."
+"error.prompt.save_failed" = "Could not save the prompt to {path}: {reason}"
+"error.prompt.delete_failed" = "Could not delete {path}: {reason}"

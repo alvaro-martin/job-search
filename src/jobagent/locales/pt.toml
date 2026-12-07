@@ -494,3 +494,12 @@
 "validation.no_weight" = "pelo menos um peso deve ser maior que 0"
 "validation.unknown_language" = "{code} não é um idioma da interface; use um de {codes}"
 "validation.salary_min_above_max" = "o mínimo não pode ser maior que o máximo"
+
+# ----------------------------- errors of the prompts (PromptError) ----
+"error.prompt.unknown" = "Prompt desconhecido: {name}. Os prompts são: {prompts}."
+"error.prompt.read_failed" = "Não foi possível ler o arquivo do prompt {path}: {reason}"
+"error.prompt.env_file_empty" = "O arquivo do prompt {path} ({env_var}) está vazio."
+"error.prompt.empty" = "O prompt está vazio. Escreva as instruções ou restaure o padrão."
+"error.prompt.too_long" = "O prompt é longo demais. Tamanho: {length}. Limite: {limit}. Ele é enviado a cada chamada à IA, então um prompt longo é lento e custa mais."
+"error.prompt.save_failed" = "Não foi possível salvar o prompt em {path}: {reason}"
+"error.prompt.delete_failed" = "Não foi possível excluir {path}: {reason}"

@@ -21,6 +21,7 @@ import prompt_store
 from flash import set_flash, show_flash
 from i18n import current_language, translate
 from prompt_store import MAX_PROMPT_CHARS, PROMPTS, PromptError, PromptInfo
+from user_errors import error_text
 
 # The title of the tab of each prompt and what it is used for: the keys of the texts.
 # (PromptInfo has them too, but in English, and prompt_store has no UI.)
@@ -79,8 +80,9 @@ def save_clicked(key: str, language: str) -> None:
     try:
         prompt_store.save_prompt(key, text, language)
     except PromptError as e:
-        # The reason is the error of prompt_store (the disk): shown as it came, in English.
-        set_flash(flash_key(key), "error", "prompts.error.save_failed", reason=str(e))
+        # The error is kept and written in the language of the drawing (the disk detail inside
+        # it stays in English).
+        set_flash(flash_key(key), "error", "prompts.error.save_failed", reason=e)
         return
     if prompt_store.is_customized(key, language):
         set_flash(flash_key(key), "success", "prompts.saved")
@@ -93,7 +95,7 @@ def restore_clicked(key: str, language: str) -> None:
         prompt_store.reset_prompt(key, language)
         st.session_state[text_key(key, language)] = prompt_store.load_default(key, language)
     except PromptError as e:
-        set_flash(flash_key(key), "error", "prompts.error.restore_failed", reason=str(e))
+        set_flash(flash_key(key), "error", "prompts.error.restore_failed", reason=e)
         return
     set_flash(flash_key(key), "success", "prompts.restored")
 
@@ -120,7 +122,7 @@ def show_read_only(info: PromptInfo, language: str) -> None:
             height=300, disabled=True, key=f"{text_key(info.key, language)}_readonly",
         )
     except PromptError as e:
-        st.error(str(e))  # the error of prompt_store: shown as it came
+        st.error(error_text(e, language))
 
 
 def render_prompt(info: PromptInfo, language: str) -> None:
@@ -136,7 +138,7 @@ def render_prompt(info: PromptInfo, language: str) -> None:
         in_use = prompt_store.load_prompt(key, language)
         customized = prompt_store.is_customized(key, language)
     except PromptError as e:
-        st.error(translate(language, "prompts.read_error", reason=str(e)))
+        st.error(translate(language, "prompts.read_error", reason=error_text(e, language)))
         restore_button(key, language)
         return
     # The editor of another language is not drawn now, and Streamlit forgets its state; its text
