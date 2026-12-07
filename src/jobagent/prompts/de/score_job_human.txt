@@ -1,0 +1,11 @@
+Profil des Kandidaten:
+{profile}
+
+Präferenzen des Kandidaten:
+{preferences}
+
+Notizen des Kandidaten dazu, was er nicht will:
+{notes}
+
+Stelle:
+{job}

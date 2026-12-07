@@ -1,0 +1,531 @@
+# English: the source of truth. Every key of the interface is defined here first.
+#
+# Format (see i18n.py):
+#   "key" = "text"             a text; {name} is a placeholder, {{ and }} are literal braces
+#   "key#one" / "key#other"    a text that depends on a number (Russian: #one, #few, #many)
+#
+# Glossary: the words the other languages translate in one fixed way.
+#   job = a job posting          match = a job that reaches the minimum score
+#   score = the 0-100 number     application = what YOU did about a job
+#   pending = not looked at yet  applied = you applied
+#   not a good match = you looked at it and it is not for you
+#   run = one execution of the agent    profile = who you are and what you want
+#   report = the markdown file a run writes    history = the list of past runs
+#   query = one search sent to the search service   job board = a website with job postings
+#   settings = the search settings of the Run tab
+
+# ----------------------------- app: title, language, main tabs ---------
+"app.title" = "Job Agent"
+"app.language.label" = "Language"
+"app.language.help" = "Language of the interface, of the reports and of the AI prompts. Logs stay in English."
+"app.language.not_saved" = "The language was changed, but it could not be saved for the next start: {reason}"
+"app.tab.profile" = "Profile"
+"app.tab.prompts" = "Prompts"
+"app.tab.run" = "Run"
+"app.tab.jobs" = "Jobs"
+
+# ----------------------------- common ----------------------------------
+"common.label_value" = "**{label}:** {value}"
+
+# ----------------------------- display names of stored values ----------
+# The database keeps the value (new, pending, remote...). Only these names are translated.
+"value.job_status.new" = "New"
+"value.job_status.rejected" = "Rejected"
+"value.job_status.sent" = "Sent"
+"value.job_status.good" = "Good"
+"value.job_status.bad" = "Bad"
+
+"value.application_status.pending" = "Pending"
+"value.application_status.applied" = "Applied"
+"value.application_status.not_a_match" = "Not a good match"
+
+"value.run_status.running" = "Running"
+"value.run_status.success" = "Success"
+"value.run_status.failed" = "Failed"
+"value.run_status.interrupted" = "Interrupted"
+
+"value.run_trigger.ui" = "Run button"
+"value.run_trigger.cron" = "Schedule"
+"value.run_trigger.manual" = "Command line"
+
+"value.work_model.remote" = "Remote"
+"value.work_model.hybrid" = "Hybrid"
+"value.work_model.onsite" = "On-site"
+
+"value.contract_type.employee" = "Employee"
+"value.contract_type.contractor" = "Contractor"
+"value.contract_type.freelance" = "Freelance"
+"value.contract_type.internship" = "Internship"
+
+"value.seniority.intern" = "Intern"
+"value.seniority.junior" = "Junior"
+"value.seniority.mid" = "Mid-level"
+"value.seniority.senior" = "Senior"
+"value.seniority.lead" = "Lead"
+
+# The five aspects of a score (also the score weights in the Run tab)
+"value.aspect.role" = "Role"
+"value.aspect.stack" = "Stack"
+"value.aspect.experience" = "Experience"
+"value.aspect.logistics" = "Logistics"
+"value.aspect.salary" = "Salary"
+
+# ----------------------------- jobs tab --------------------------------
+"jobs.tab.jobs" = "Jobs"
+"jobs.tab.reports" = "Reports"
+"jobs.tab.history" = "History"
+
+"jobs.empty" = "No jobs yet. Run the agent first (Run tab)."
+"jobs.no_match" = "No job matches these filters."
+
+"jobs.filter.status" = "Status"
+"jobs.filter.application" = "Application"
+"jobs.filter.min_score" = "Minimum score"
+"jobs.filter.search" = "Search (title, company, stack, reason)"
+
+# The number that picks the form is the total of jobs.
+"jobs.count#one" = "{shown} of {total} job. Change the Application column to keep track of what you did with each job."
+"jobs.count#other" = "{shown} of {total} jobs. Change the Application column to keep track of what you did with each job."
+
+"jobs.application.help" = "Pending: still to check. Applied: you already applied. Not a good match: you looked at it and it is not for you."
+"jobs.link.open" = "Open"
+
+# Table headers. The table itself uses internal column names; these are only what is shown.
+"jobs.column.score" = "Score"
+"jobs.column.application" = "Application"
+"jobs.column.status" = "Status"
+"jobs.column.title" = "Title"
+"jobs.column.company" = "Company"
+"jobs.column.work_model" = "Work model"
+"jobs.column.why" = "Why"
+"jobs.column.first_seen" = "First seen"
+"jobs.column.link" = "Link"
+"jobs.column.aspect" = "Aspect"
+
+# Details of one job
+"jobs.details.select" = "See the details of a job"
+"jobs.details.placeholder" = "Choose a job"
+"jobs.details.option" = "{title} ({application})"
+"jobs.details.open_posting" = "Open the posting"
+"jobs.details.summary_line" = "**Application:** {application} · **Status:** {status} · **Score:** {score} · **First seen:** {first_seen}"
+"jobs.details.why_rejected" = "Why it was rejected"
+"jobs.details.why_fits" = "Why it fits"
+"jobs.details.aspects_caption" = "Score per aspect (empty means the posting didn't give enough information)"
+"jobs.details.no_page" = "The page was not read for this job, or its saved details are from an older version."
+"jobs.details.unverified" = "Could not be checked: {items}"
+"jobs.details.json" = "Everything we extracted (JSON)"
+
+"jobs.fact.company" = "Company"
+"jobs.fact.location" = "Location"
+"jobs.fact.work_model" = "Work model"
+"jobs.fact.contract" = "Contract"
+"jobs.fact.seniority" = "Seniority"
+"jobs.fact.years" = "Years required"
+"jobs.fact.salary" = "Salary"
+"jobs.fact.posted" = "Posted"
+"jobs.fact.languages" = "Languages"
+"jobs.fact.required_stack" = "Required stack"
+"jobs.fact.nice_to_have" = "Nice to have"
+"jobs.fact.summary" = "Summary"
+
+# Reports sub-tab
+"jobs.reports.empty" = "No reports yet. They are created each time you run the agent."
+"jobs.reports.select" = "Report"
+"jobs.reports.download" = "Download this report"
+
+# History sub-tab
+"jobs.history.empty" = "No runs yet. Every run is listed here, whether it was started from the Run tab or from the command line."
+"jobs.history.count#one" = "Showing {count} run. Click the row to see the details."
+"jobs.history.count#other" = "Showing the latest {count} runs, newest first. Click a row to see the details."
+"jobs.history.run_line" = "**Run {id}** · {status} · started {started} · triggered by {trigger}"
+"jobs.history.report_missing" = "The report {name} is no longer in the reports folder."
+
+"jobs.history.column.started" = "Started"
+"jobs.history.column.duration" = "Duration"
+"jobs.history.column.status" = "Status"
+"jobs.history.column.trigger" = "Trigger"
+"jobs.history.column.results" = "Results"
+"jobs.history.column.new" = "New"
+"jobs.history.column.rejected" = "Rejected"
+"jobs.history.column.matches" = "Matches"
+"jobs.history.column.retry" = "Retry"
+"jobs.history.column.report" = "Report"
+"jobs.history.column.error" = "Error"
+
+# ----------------------------- run tab: values -------------------------
+"value.key_status.found" = "found"
+"value.key_status.missing" = "MISSING, add it to your .env file"
+"value.key_status.unknown" = "can't be checked here"
+
+"value.time_range.day" = "day"
+"value.time_range.week" = "week"
+"value.time_range.month" = "month"
+"value.time_range.year" = "year"
+
+# ----------------------------- run tab ---------------------------------
+"run.title" = "Run the agent"
+"run.settings_error" = "The settings file has a problem, fix it and reload this page.\n\n{reason}"
+
+# Setup check
+"run.setup.title" = "Setup check"
+"run.setup.line" = "{mark} `{name}` ({needed}): {status}"
+"run.setup.needed_search" = "search and page download"
+"run.setup.needed_model" = "model {model}"
+"run.setup.keys_caption" = "Keys are read from your .env file. They are never shown here."
+
+# Search settings
+"run.settings.title" = "Search settings"
+"run.settings.caption" = "Saved to {file} when you press Save. A run uses the saved values."
+"run.settings.time_range" = "Time range"
+"run.settings.time_range_help" = "How far back the search looks."
+"run.settings.results_per_query" = "Results per query"
+"run.settings.results_per_query_help" = "Results the search returns for each query (1 to 20)."
+"run.settings.max_queries" = "Max queries"
+"run.settings.max_queries_help" = "Search queries per run (1 to 20). Each one costs search credits."
+"run.settings.max_age" = "Max age of a job (days)"
+"run.settings.max_age_help" = "Jobs posted longer ago than this are rejected after their page is read."
+"run.settings.max_pages" = "Max pages to read (recommended 20 to 30)"
+"run.settings.max_pages_help" = "Pages downloaded and read per run. It bounds the search and AI cost."
+"run.settings.min_score" = "Minimum score"
+"run.settings.min_score_help" = "Jobs scoring below this (0 to 100) are rejected."
+"run.settings.ceiling#one" = "Up to {count} search result per run (Max queries {queries} × Results per query {results}). At most that many pages can be read, and fewer after duplicates and jobs already seen."
+"run.settings.ceiling#other" = "Up to {count} search results per run (Max queries {queries} × Results per query {results}). At most that many pages can be read, and fewer after duplicates and jobs already seen."
+"run.settings.age_warning" = ":orange[Max age is shorter than the time range ({time_range}): the search can return jobs that are then rejected for being too old, after their page was already read.]"
+"run.settings.weights_title" = "**Score weights**"
+"run.settings.weights_caption" = "How much each aspect counts in a job's total score. They must add up to {total}."
+"run.settings.weights_ok" = ":green[Total: {total} / {limit}]"
+"run.settings.weights_missing" = ":red[Total: {total} / {limit}: {gap} missing. They must add up to {limit} to save.]"
+"run.settings.weights_excess" = ":red[Total: {total} / {limit}: {gap} too many. They must add up to {limit} to save.]"
+"run.settings.unsaved" = ":orange[You have changes that are not saved yet. A run uses the saved values.]"
+"run.settings.save" = "Save settings"
+"run.settings.discard" = "Discard edits"
+"run.settings.discard_help" = "Throws away what you typed and goes back to the saved values."
+"run.settings.fill_all" = "Not saved. Fill in every field before saving."
+"run.settings.not_saved" = "Not saved. {reason}"
+"run.settings.saved" = "Saved to {path}. The next run will use it."
+"run.settings.discarded" = "Your edits were discarded."
+
+# Job boards
+"run.boards.title" = "Job boards"
+"run.boards.caption" = "Tick the boards this run will search. Add and Remove (✕) are saved to {file} at once. The ticks are only for the next run and are not saved."
+"run.boards.remove_help" = "Remove {domain} from {file}."
+"run.boards.select_all" = "Select all"
+"run.boards.select_none" = "Select none"
+"run.boards.count#one" = "**{selected} of {total}** job board will be searched."
+"run.boards.count#other" = "**{selected} of {total}** job boards will be searched."
+"run.boards.add_label" = "Add a job board"
+"run.boards.add_help" = "A bare domain, like indeed.com. A full address is shortened to its domain."
+"run.boards.add_placeholder" = "example.com"
+"run.boards.add_button" = "Add"
+"run.boards.not_added" = "Not added. {reason}"
+"run.boards.added" = "Added {domain} to {file}."
+"run.boards.not_removed" = "Not removed. {reason}"
+"run.boards.removed" = "Removed {domain} from {file}."
+
+# Search queries
+"run.queries.title" = "Search queries"
+"run.queries.caption" = "Optional. Generate the queries to look at them, edit them if you want, and the next run uses them as they are (no AI call for the queries). They are kept only while this page is open and are cleared when the run finishes. Without them, the run generates its own."
+"run.queries.editor_label" = "One query per line"
+"run.queries.editor_help" = "Empty lines and repeated queries are dropped when you save."
+"run.queries.problem_empty" = "Write at least one query."
+"run.queries.problem_too_many#one" = "{count} query, but Max queries is {limit}. Remove {excess}, or raise Max queries."
+"run.queries.problem_too_many#other" = "{count} queries, but Max queries is {limit}. Remove {excess}, or raise Max queries."
+"run.queries.count_ok" = ":green[Queries: {count} / {limit}]"
+"run.queries.count_over#one" = ":orange[{count} query, but Max queries is now {limit}. Only the first {limit} will be used.]"
+"run.queries.count_over#other" = ":orange[{count} queries, but Max queries is now {limit}. Only the first {limit} will be used.]"
+"run.queries.save" = "Save queries"
+"run.queries.cancel" = "Cancel"
+"run.queries.none" = "No queries yet."
+"run.queries.generate" = "Generate queries"
+"run.queries.basis_changed" = ":orange[Your profile changed after these queries were made. They are used as they are. Press Generate again to make new ones.]"
+"run.queries.edit" = "Edit"
+"run.queries.again" = "Generate again"
+"run.queries.again_help" = "Asks the model again (one AI call) and replaces these queries."
+"run.queries.discard" = "Discard"
+"run.queries.discard_help" = "Throws these queries away. The run will generate its own."
+"run.queries.spinner" = "Generating the queries..."
+"run.queries.saved" = "Queries saved. The next run will use them."
+"run.queries.discarded" = "Queries discarded. The run will generate new ones."
+"run.queries.generate_failed" = "Could not generate the queries: {reason}"
+"run.queries.generated#one" = "{count} query generated. Edit it if you want, then run."
+"run.queries.generated#other" = "{count} queries generated. Edit them if you want, then run."
+"run.queries.none_usable" = "The model returned no usable queries."
+"run.queries.used_up" = "The queries of that run were used and cleared."
+
+# Before a run
+"run.profile_missing" = "No profile saved yet. Create one in the Profile tab first."
+"run.profile_invalid" = "The saved profile is not valid: {reason}"
+"run.profile_used" = "The run will use your saved profile. Target roles: **{roles}**"
+"run.estimate.generate" = "At most per run. Searches: {searches}. Job boards: {boards}. Pages downloaded: {pages}. AI calls: {ai_calls} (1 for the queries, then {pages} to read pages and {pages} to score them). It takes a few minutes."
+"run.estimate.saved" = "At most per run. Searches: {searches}. Job boards: {boards}. Pages downloaded: {pages}. AI calls: {ai_calls} ({pages} to read pages and {pages} to score them). It takes a few minutes."
+"run.estimate_caption" = "Don't change anything else on the page while it runs: that stops the run. If a run stops early nothing is saved, so you can just run it again. It is listed as interrupted in Jobs > History."
+"run.need_board" = "Tick at least one job board above to run."
+"run.need_save_queries" = "Save or cancel the edit of the queries before running."
+"run.button" = "Run now"
+
+# During a run
+"run.step.generate_queries" = "Generating search queries"
+"run.step.search_jobs" = "Searching the job boards"
+"run.step.deduplicate" = "Removing duplicates and jobs already seen"
+"run.step.filter_by_title" = "Filtering by title"
+"run.step.fetch_pages" = "Downloading the pages"
+"run.step.extract_jobs" = "Reading each job posting"
+"run.step.filter_jobs" = "Applying your dealbreakers"
+"run.step.score_jobs" = "Scoring the jobs"
+"run.step.write_report" = "Writing the report"
+"run.step.save_jobs" = "Saving to the database"
+"run.step.setup" = "Reading the settings and your profile"
+
+"run.execute.running" = "Running: {step}"
+"run.execute.step_done" = "✓ {step}"
+"run.execute.step_done_detail" = "✓ {step}: {detail}"
+"run.execute.failed_label" = "The run failed"
+"run.execute.failed" = "The run stopped during \"{step}\": {cause}\n\nNothing was saved, so you can fix the problem and run again. The run is recorded in Jobs > History."
+"run.execute.complete" = "Run complete"
+
+# One line per step (what the step just did)
+"run.describe.queries#one" = "{count} query"
+"run.describe.queries#other" = "{count} queries"
+"run.describe.queries_kept#one" = "{count} query (the one you saved, the model was not asked)"
+"run.describe.queries_kept#other" = "{count} queries (the ones you saved, the model was not asked)"
+"run.describe.results#one" = "{count} result"
+"run.describe.results#other" = "{count} results"
+"run.describe.deduplicate#one" = "{count} result, {new} of them new"
+"run.describe.deduplicate#other" = "{count} results, {new} of them new"
+"run.describe.kept_rejected" = "{kept} kept, {rejected} rejected"
+"run.describe.pages#one" = "{done} of {count} page downloaded"
+"run.describe.pages#other" = "{done} of {count} pages downloaded"
+"run.describe.extract#one" = "{count} job posting. Not postings: {rejected}"
+"run.describe.extract#other" = "{count} job postings. Not postings: {rejected}"
+"run.describe.scored#one" = "{count} match (score >= {min_score}), {rejected} rejected"
+"run.describe.scored#other" = "{count} matches (score >= {min_score}), {rejected} rejected"
+"run.describe.done" = "done"
+
+# Result of the last run
+"run.last.title" = "Last run ({finished_at})"
+"run.last.download" = "Download the report"
+"run.counter.search_results" = "Search results"
+"run.counter.new_jobs" = "New jobs"
+"run.counter.rejected" = "Rejected"
+"run.counter.matches" = "Matches"
+"run.counter.to_retry" = "To retry next run"
+
+# ----------------------------- common (added with the Profile and Prompts tabs) --
+"common.unsaved_changes" = ":orange[You have changes that are not saved yet.]"
+
+# ----------------------------- profile and prompts tabs: values --------
+"value.language_level.basic" = "Basic"
+"value.language_level.intermediate" = "Intermediate"
+"value.language_level.advanced" = "Advanced"
+"value.language_level.fluent" = "Fluent"
+"value.language_level.native" = "Native"
+
+"value.salary_period.month" = "month"
+"value.salary_period.year" = "year"
+
+# what a posting did not say (filter_jobs.UNVERIFIED_CODES)
+"value.unverified.work_model" = "work model not stated"
+"value.unverified.contract_type" = "contract type not stated"
+"value.unverified.posted_date" = "posting date not stated"
+
+# ----------------------------- profile tab -----------------------------
+"profile.load_error" = "Could not read the saved profile, starting empty: {reason}"
+"profile.step1.title" = "1. Tell us about you"
+"profile.step1.caption" = "Upload your CV and/or write about yourself. Phone numbers, emails and links are removed before anything is sent to the AI. Your name and address are not."
+"profile.cv.label" = "CV (PDF with selectable text)"
+"profile.notes.label" = "What you want and don't want"
+"profile.notes.placeholder" = "Example: I want remote data engineer jobs in the US, full-time. No PHP, no internships."
+"profile.analyze" = "Analyze with AI"
+"profile.analyze_spinner" = "Reading your input with the AI..."
+"profile.analyze_failed" = "The AI step failed: {reason}\n\nCheck that the API key for your model is set in .env."
+"profile.analyze_done" = "Draft created. Review and edit it below, then save."
+"profile.step2.title" = "2. Review and edit"
+"profile.step2.caption" = "Edit with the form or directly as JSON. Pressing Analyze with AI replaces both with the AI's draft. Nothing is saved until you press Save profile."
+"profile.tab.form" = "Form"
+"profile.tab.json" = "JSON"
+"profile.saved_title" = "Saved profile (JSON)"
+"profile.none_saved" = "No profile saved yet."
+"profile.save" = "Save profile"
+
+# The form
+"profile.form.about" = "About you"
+"profile.form.summary" = "Summary"
+"profile.form.years" = "Years of experience"
+"profile.form.skills" = "Skills (comma separated)"
+"profile.form.languages" = "Languages"
+"profile.form.experience" = "Experience"
+"profile.form.want" = "What you want"
+"profile.form.target_roles" = "Target roles (comma separated, at least one)"
+"profile.form.seniority" = "Seniority"
+"profile.form.work_model" = "Work model"
+"profile.form.contract_type" = "Contract type"
+"profile.form.locations" = "Locations (comma separated)"
+"profile.form.salary_min" = "Salary min"
+"profile.form.salary_max" = "Salary max"
+"profile.form.currency" = "Currency"
+"profile.form.currency_hint" = "USD"
+"profile.form.currency_missing" = "Write the currency of the salary: three letters, for example {example}."
+"profile.form.period" = "Per"
+"profile.form.keywords" = "Keywords you like to see (comma separated)"
+"profile.form.description" = "Describe your ideal job"
+"profile.form.dont" = "What you don't want (strict: matching jobs are thrown out)"
+"profile.form.stacks" = "Technologies to avoid (comma separated)"
+"profile.form.title_keywords" = "Words that rule out a job when they are in the title"
+"profile.form.title_keywords_help" = "Whole words, accents ignored. List variants too: intern, internship, interns."
+"profile.form.companies" = "Companies to skip (comma separated)"
+"profile.form.d_work_models" = "Work models to refuse"
+"profile.form.d_contracts" = "Contract types to refuse"
+"profile.form.d_notes" = "Anything else you don't want"
+"profile.form.cannot_save" = "The profile can't be saved yet:\n\n{problems}"
+"profile.form.saved" = "Profile saved to {path}"
+
+# Table headers. The tables use the names of the profile fields; these are only what is shown.
+"profile.languages.column.name" = "Language"
+"profile.languages.column.level" = "Level"
+"profile.experience.column.role" = "Role"
+"profile.experience.column.company" = "Company"
+"profile.experience.column.years" = "Years"
+"profile.experience.column.description" = "Description"
+
+# The JSON editor
+"profile.json.caption" = "The whole profile as JSON. Change what you need and press Save profile: the file is checked first, and nothing is written if something is wrong. It shows the last saved or AI-drafted version, so changes in the Form tab that you have not saved are not here."
+"profile.json.label" = "Profile JSON"
+"profile.json.discard" = "Discard edits"
+"profile.json.discard_help" = "Throws away what you typed and goes back to the last saved or AI-drafted version."
+"profile.json.not_saved" = "Not saved. Fix this and press Save profile again:\n\n{problems}"
+"profile.json.write_failed" = "Could not write the file: {reason}"
+"profile.json.saved" = "Saved to {path}. The next run will use it."
+"profile.json.discarded" = "Your edits were discarded."
+"profile.json.invalid" = "Not valid JSON: {reason} (line {line}, column {column})"
+"profile.json.not_object" = "The top level must be an object {{ ... }} with \"profile\", \"preferences\" and \"dealbreakers\"."
+
+# ----------------------------- prompts tab -----------------------------
+"prompts.title" = "Prompts"
+"prompts.caption" = "These are the instructions the AI follows in each step, in the language you chose at the top: each language has its own version, and a run uses the one of the language selected when it starts. Edit one and press Save: it is used from the next run on, with nothing to restart. Your changes are kept in data/prompts/, so they survive restarts and rebuilds of the container, and each language keeps its own. The prompts mention names of fields the AI has to fill and option values (for example `is_job_posting`, `work_model` or `remote`): keep those names in English, because the program reads them. Don't edit a prompt while a run is in progress: that stops the run."
+"prompts.parse.title" = "Read your CV"
+"prompts.parse.used_for" = "Profile tab, \"Analyze with AI\": turns your CV and notes into a draft profile."
+"prompts.query.title" = "Search queries"
+"prompts.query.used_for" = "Run step \"Generating search queries\": writes the searches sent to the job boards."
+"prompts.extract.title" = "Read a job posting"
+"prompts.extract.used_for" = "Run step \"Reading each job posting\": pulls the facts out of each page."
+"prompts.score.title" = "Score a job"
+"prompts.score.used_for" = "Run step \"Scoring the jobs\": judges how well each job fits you."
+"prompts.read_only" = "This prompt is set by the environment variable `{env_var}` (file `{path}`) for every language, so changes made here would not be used. Remove the variable to edit it here."
+"prompts.in_use" = "Prompt in use"
+"prompts.editor_label" = "Prompt"
+"prompts.read_error" = "{reason}\n\nUse \"Restore default\" to start again from the original."
+"prompts.using_custom" = "Using your customized prompt (data/prompts/{filename})."
+"prompts.using_default" = "Using the default prompt that ships with the program."
+"prompts.save" = "Save"
+"prompts.restore" = "Restore default"
+"prompts.restore_help" = "Deletes your copy and goes back to the prompt that ships with the program."
+"prompts.template_title" = "What the AI receives after this prompt"
+"prompts.template_caption" = "The program adds this message on every call and fills in the words in {{curly braces}}. Your prompt can rely on it."
+"prompts.saved" = "Saved. The next run will use it."
+"prompts.saved_same" = "Saved. It is the same as the default, so no customized copy is kept."
+"prompts.restored" = "The default prompt is back."
+"prompts.error.empty" = "The prompt is empty. Write the instructions, or restore the default."
+"prompts.error.too_long#one" = "The prompt has {count:,} character and the limit is {limit:,}. It is sent with every AI call, so a long one is slow and costs more."
+"prompts.error.too_long#other" = "The prompt has {count:,} characters and the limit is {limit:,}. It is sent with every AI call, so a long one is slow and costs more."
+"prompts.error.save_failed" = "Not saved. {reason}"
+"prompts.error.restore_failed" = "The default was not restored. {reason}"
+
+# ----------------------------- reasons of a rejection -----------------
+# Stored without a language (reasons.py) and shown in the Why column, the details and the log.
+# {term} is a word from your dealbreakers; {notes} and {summary} are written by the AI.
+"reason.title_keyword" = "title keyword '{term}' in title"
+"reason.title_stack" = "excluded stack '{term}' in title"
+"reason.not_a_posting" = "not a single, open job posting (listing page or other)"
+"reason.required_stack" = "excluded stack '{term}' is required"
+"reason.company" = "excluded company '{term}'"
+"reason.work_model" = "work model '{work_model}' is excluded"
+"reason.contract_types" = "all the contract types offered are excluded ({offered})"
+"reason.too_old#one" = "posted {count} day ago (max {max})"
+"reason.too_old#other" = "posted {count} days ago (max {max})"
+"reason.breaks_notes" = "breaks your notes: {notes}"
+"reason.breaks_notes_unexplained" = "breaks your notes: see job"
+"reason.low_score" = "score {score} is below {min_score}: {summary}"
+
+# ----------------------------- the report (write_report.py) ----------
+# Written once, in the language of the run. The date keeps the format YYYY-MM-DD.
+"report.title" = "Job report - {date}"
+"report.summary" = "Search results: {results} · new jobs: {new} · rejected: {rejected} · matches (score >= {min_score}): {matches}"
+"report.summary_with_retry" = "Search results: {results} · new jobs: {new} · rejected: {rejected} · matches (score >= {min_score}): {matches} · to retry next run: {retry}"
+"report.no_matches" = "No new matching jobs this time."
+"report.no_title" = "(no title)"
+"report.open_posting" = "Open the posting"
+"report.salary" = "Salary: {value}"
+"report.required_stack" = "Required stack: {value}"
+"report.nice_to_have" = "Nice to have: {value}"
+"report.why" = "Why: {value}"
+"report.scores" = "Scores: {value}"
+"report.unverified" = "Unverified: {items}"
+
+# ----------------------------- errors of the settings (ConfigError) ---
+# str(error) is the English text: it is what the log and the command line show.
+# {reason} is a raw error from the system, in English. {problems} is a list of lines.
+"error.config.not_toml" = "{path} is not valid TOML: {reason}"
+"error.config.read_failed" = "Could not read {path}: {reason}"
+"error.config.write_failed" = "Could not write {path}: {reason}"
+"error.config.invalid_file" = "Invalid settings in {path}:\n{problems}"
+"error.config.invalid_values" = "These settings can't be used:\n{problems}"
+"error.config.invalid_boards" = "These job boards can't be used:\n{problems}"
+"error.config.weights_total" = "The score weights must add up to {required}, but they add up to {total}."
+"error.config.unsafe" = "{path} is written in a way this screen can't update safely, so it was left as it was. Edit the file by hand, or change it back to the layout of config.example.toml."
+"error.config.domain_empty" = "Type a domain first, like example.com."
+"error.config.not_a_domain" = "{typed} is not a domain name. Use a bare domain, like example.com."
+"error.config.no_board_selected" = "Select at least one job board to search."
+"error.config.keep_one_board" = "Keep at least one job board: a search needs somewhere to look."
+"error.config.board_exists" = "{domain} is already in the list."
+"error.config.board_missing" = "{domain} is not in the list. The file may have been edited meanwhile."
+"error.config.last_board" = "This is the last job board. Add another one before removing it."
+"error.config.unknown_language" = "{code} is not a language of the interface; use one of {codes}"
+
+# ----------------------------- errors of the CV and notes (ProfileInputError)
+"error.profile.pdf_password" = "This PDF is password-protected. Remove the password and try again."
+"error.profile.pdf_unreadable" = "Could not read this file as a PDF ({detail})."
+"error.profile.pdf_no_text" = "Almost no text was found in this PDF. It may be a scan (images). Export it as a text PDF, or paste your CV text in the notes box instead."
+"error.profile.no_input" = "Upload a CV or write something about yourself first."
+"error.profile.no_result" = "The model did not return a usable profile. Please try again."
+
+# ----------------------------- validation (user_errors.py) ------------
+# One problem of a profile or of the settings: "{where}: {problem}". {where} is the path of
+# the field as written in the file (search → domains): never translated.
+"validation.line" = "{where}: {problem}"
+"validation.with_input" = "{line} (got {value})"
+"validation.top_level" = "(top level)"
+"validation.missing" = "Field required"
+"validation.json_invalid" = "not valid JSON: {detail}"
+"validation.extra_forbidden" = "unknown field (check the spelling)"
+"validation.int_parsing" = "should be a whole number"
+"validation.float_parsing" = "should be a number"
+"validation.string_type" = "should be a text"
+"validation.list_type" = "should be a list"
+"validation.model_type" = "should be a section with fields"
+"validation.bool_parsing" = "should be true or false"
+"validation.greater_than_equal" = "should be {limit} or more"
+"validation.less_than_equal" = "should be {limit} or less"
+"validation.greater_than" = "should be more than {limit}"
+"validation.less_than" = "should be less than {limit}"
+"validation.too_short#one" = "should have at least {count} item"
+"validation.too_short#other" = "should have at least {count} items"
+"validation.too_long#one" = "should have at most {count} item"
+"validation.too_long#other" = "should have at most {count} items"
+"validation.string_too_short#one" = "should have at least {count} character"
+"validation.string_too_short#other" = "should have at least {count} characters"
+"validation.string_too_long#one" = "should have at most {count} character"
+"validation.string_too_long#other" = "should have at most {count} characters"
+"validation.choice" = "should be one of: {expected}"
+"validation.bare_domain" = "{domain} should be a bare domain name, like 'example.com'"
+"validation.no_weight" = "at least one weight must be above 0"
+"validation.unknown_language" = "{code} is not a language of the interface; use one of {codes}"
+"validation.salary_min_above_max" = "min cannot be greater than max"
+
+# ----------------------------- errors of the prompts (PromptError) ----
+"error.prompt.unknown" = "Unknown prompt {name}. The prompts are: {prompts}."
+"error.prompt.read_failed" = "Could not read the prompt file {path}: {reason}"
+"error.prompt.env_file_empty" = "The prompt file {path} ({env_var}) is empty."
+"error.prompt.empty" = "The prompt is empty. Write the instructions, or restore the default."
+"error.prompt.too_long" = "The prompt is too long. Length: {length}. Limit: {limit}. It is sent with every AI call, so a long one is slow and costs more."
+"error.prompt.save_failed" = "Could not save the prompt to {path}: {reason}"
+"error.prompt.delete_failed" = "Could not delete {path}: {reason}"

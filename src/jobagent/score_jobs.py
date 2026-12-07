@@ -5,11 +5,9 @@ computed here, in plain code, with fixed weights, so scores are consistent and e
 can be explained. Aspects the job doesn't give information about are left out of the average.
 
 Also checks your free-text dealbreaker notes, which plain code cannot evaluate.
-The system prompt is a text file you can replace (JOBAGENT_SCORE_PROMPT).
+The system prompt and the message sent after it come from prompt_store.py, in the language of
+the settings (ui.language): you can edit the prompt in the Prompts tab of the UI.
 """
-
-import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
@@ -17,6 +15,9 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger, log_rejected
+from i18n import DEFAULT_LANGUAGE
+from reasons import make_reason
+from prompt_store import load_human_template, load_prompt
 from schemas.score import JobScore, ScoredJob
 from schemas.search_hit import RejectedHit
 from state import State
@@ -27,32 +28,16 @@ log = get_logger(__name__)
 # The model, the minimum score and the weights are in the settings (see settings.py).
 MAX_CONCURRENCY = 5
 
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv("JOBAGENT_SCORE_PROMPT", Path(__file__).parent / "prompts" / "score_job_system.txt")
-)
-
-HUMAN_TEMPLATE = """Candidate profile:
-{profile}
-
-Candidate preferences:
-{preferences}
-
-Candidate notes about what they do not want:
-{notes}
-
-Job:
-{job}"""
+def build_prompt(language: str = DEFAULT_LANGUAGE) -> ChatPromptTemplate:
+    system = SystemMessage(content=load_prompt("score", language))
+    human = load_human_template("score", language)
+    return ChatPromptTemplate.from_messages([system, ("human", human)])
 
 
-def build_prompt() -> ChatPromptTemplate:
-    system = SystemMessage(content=SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip())
-    return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
-
-
-def build_chain(model: str):
+def build_chain(model: str, language: str = DEFAULT_LANGUAGE):
     """Prompt -> LLM -> validated JobScore object."""
     llm = init_chat_model(model, temperature=0)
-    return build_prompt() | llm.with_structured_output(JobScore)
+    return build_prompt(language) | llm.with_structured_output(JobScore)
 
 
 def total_score(details: JobScore, weights: dict[str, int]) -> int:
@@ -87,7 +72,7 @@ def score_jobs(state: State) -> dict:
         }
         for job in jobs
     ]
-    results = build_chain(settings.models.score).batch(
+    results = build_chain(settings.models.score, settings.ui.language).batch(
         inputs, config={"max_concurrency": MAX_CONCURRENCY}, return_exceptions=True
     )
 
@@ -103,10 +88,15 @@ def score_jobs(state: State) -> dict:
             continue
 
         total = total_score(details, weights)
-        if details.violates_notes:
-            reason = f"breaks your notes: {details.notes_reason or 'see job'}"
+        # Stored without a language (see reasons.py); the AI's own words stay inside as values.
+        if details.violates_notes and details.notes_reason:
+            reason = make_reason("breaks_notes", notes=details.notes_reason)
+        elif details.violates_notes:
+            reason = make_reason("breaks_notes_unexplained")
         elif total < min_score:
-            reason = f"score {total} is below {min_score}: {details.summary}"
+            reason = make_reason(
+                "low_score", score=total, min_score=min_score, summary=details.summary
+            )
         else:
             reason = None
 

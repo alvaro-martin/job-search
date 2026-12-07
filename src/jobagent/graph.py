@@ -75,6 +75,7 @@ def load_initial_state(settings: Settings | None = None) -> State:
 if __name__ == "__main__":
     # A quick way to run everything from the terminal. It records the run in the history like
     # any other. These imports are here because runner.py imports this module.
+    from i18n import translate_value
     from logs import setup_logging
     from run_history import RunTrigger
     from runner import run_pipeline
@@ -94,7 +95,8 @@ if __name__ == "__main__":
         print(f" - [{sj.total_score}] {job.title} | {job.company} | {work} | {contracts}")
         print(f"   why: {sj.details.summary}")
         if job.unverified:
-            print(f"   unverified: {', '.join(job.unverified)}")
+            flags = ", ".join(translate_value("en", "unverified", f) for f in job.unverified)
+            print(f"   unverified: {flags}")  # the terminal is in English
         print(f"   {job.url}")
 
     print(f"\nReport: {final_state['report_path']}")

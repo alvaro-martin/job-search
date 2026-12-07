@@ -94,6 +94,12 @@ def reset_logging() -> None:
 
 
 def log_rejected(log: logging.Logger, rejected: list) -> None:
-    """One DEBUG line for each rejected job, with the reason. `rejected` holds RejectedHit."""
+    """One DEBUG line for each rejected job, with the reason. `rejected` holds RejectedHit.
+
+    The reason is stored without a language (see reasons.py); the log always shows it in English.
+    """
+    # Imported here: reasons.py imports i18n, which imports this module.
+    from reasons import reason_text
+
     for item in rejected:
-        log.debug("rejected: %s (%s)", item.hit.title, item.reason)
+        log.debug("rejected: %s (%s)", item.hit.title, reason_text(item.reason))

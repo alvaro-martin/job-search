@@ -1,12 +1,12 @@
 """Sixth node: an LLM reads each page and fills in a structured job posting.
 
 It only extracts facts. Deciding whether a job passes your dealbreakers is the job of the
-next nodes. The system prompt is a text file you can replace (JOBAGENT_EXTRACT_PROMPT).
+next nodes. The system prompt comes from prompt_store.py, in the language of the settings
+(ui.language): you can edit it in the Prompts tab
+of the UI.
 """
 
-import os
 from datetime import date
-from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
@@ -14,6 +14,9 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from logs import get_logger
+from i18n import DEFAULT_LANGUAGE
+from reasons import make_reason, reason_text
+from prompt_store import load_human_template, load_prompt
 from schemas.job import JobExtraction, JobPosting
 from schemas.search_hit import RejectedHit
 from state import State
@@ -23,29 +26,18 @@ log = get_logger(__name__)
 
 # The model is in the settings (see settings.py).
 MAX_CONCURRENCY = 5  # how many pages are read by the LLM at the same time
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv(
-        "JOBAGENT_EXTRACT_PROMPT", Path(__file__).parent / "prompts" / "extract_job_system.txt"
-    )
-)
 
-HUMAN_TEMPLATE = """Today's date: {today}
-Page URL: {url}
-
-Page text:
-{text}"""
-
-
-def build_prompt() -> ChatPromptTemplate:
+def build_prompt(language: str = DEFAULT_LANGUAGE) -> ChatPromptTemplate:
     # SystemMessage is not treated as a template, so the prompt file can contain any characters.
-    system = SystemMessage(content=SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip())
-    return ChatPromptTemplate.from_messages([system, ("human", HUMAN_TEMPLATE)])
+    system = SystemMessage(content=load_prompt("extract", language))
+    human = load_human_template("extract", language)
+    return ChatPromptTemplate.from_messages([system, ("human", human)])
 
 
-def build_chain(model: str):
+def build_chain(model: str, language: str = DEFAULT_LANGUAGE):
     """Prompt -> LLM -> validated JobExtraction object."""
     llm = init_chat_model(model, temperature=0)
-    return build_prompt() | llm.with_structured_output(JobExtraction)
+    return build_prompt(language) | llm.with_structured_output(JobExtraction)
 
 
 def extract_jobs(state: State) -> dict:
@@ -56,7 +48,8 @@ def extract_jobs(state: State) -> dict:
     today = date.today().isoformat()
     inputs = [{"today": today, "url": h.url, "text": state["pages"][h.url]} for h in candidates]
     # return_exceptions=True: one failing page must not stop the others
-    results = build_chain(state["settings"].models.extract).batch(
+    settings = state["settings"]
+    results = build_chain(settings.models.extract, settings.ui.language).batch(
         inputs, config={"max_concurrency": MAX_CONCURRENCY}, return_exceptions=True
     )
 
@@ -70,9 +63,9 @@ def extract_jobs(state: State) -> dict:
             log.warning("extraction failed for %s: %s", hit.url, result)
             failed += 1
         elif not result.is_job_posting:
-            reason = "not a single, open job posting (listing page or other)"
+            reason = make_reason("not_a_posting")
             rejected.append(RejectedHit(hit=hit, reason=reason))
-            log.debug("rejected: %s (%s)", hit.title, reason)
+            log.debug("rejected: %s (%s)", hit.title, reason_text(reason))  # logs: English
         else:
             jobs.append(JobPosting(url=hit.url, **result.model_dump()))
             kept.append(hit)

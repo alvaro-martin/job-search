@@ -1,11 +1,14 @@
 """First node of the graph: turn the user's preferences into search queries for Tavily.
 
+If the state already has queries (the Run tab lets you generate them, look at them and edit
+them before the run), the node keeps them and does not ask the model. A run started from the
+command line has none, so it generates them as always.
+
 Run from anywhere, for example from the project root:
     python src/jobagent/generate_queries.py
 """
 
 import json
-import os
 from pathlib import Path
 from typing import TypedDict
 
@@ -17,6 +20,8 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from logs import get_logger
+from i18n import DEFAULT_LANGUAGE
+from prompt_store import load_human_template, load_prompt
 from schemas.schemas import Dealbreakers, Preferences, Profile
 from settings import Settings, load_settings
 
@@ -24,11 +29,8 @@ load_dotenv()  # reads API keys from a .env file
 log = get_logger(__name__)
 
 # The model and the number of queries are in the settings (see settings.py).
-# The system prompt lives in a plain text file so anyone can replace it.
-# Point JOBAGENT_QUERY_PROMPT to your own file to use a different prompt.
-SYSTEM_PROMPT_PATH = Path(
-    os.getenv("JOBAGENT_QUERY_PROMPT", Path(__file__).parent / "prompts" / "generate_queries_system.txt")
-)
+# The system prompt comes from prompt_store.py, in the language of the settings (ui.language):
+# you can edit it in the Prompts tab of the UI.
 # Path relative to THIS file, so it works no matter where you run the command from
 PROFILE_PATH = Path(__file__).parent / "data" / "profile.json"
 
@@ -41,7 +43,7 @@ class State(TypedDict):
     profile: Profile
     preferences: Preferences
     dealbreakers: Dealbreakers
-    queries: list[str]  # filled by this node
+    queries: list[str]  # filled by this node, unless it already has some (then they are kept)
 
 
 # ----------------------------- LLM output ------------------------------
@@ -51,33 +53,27 @@ class SearchQueries(BaseModel):
     queries: list[str] = Field(description="Web search queries to find job postings")
 
 
-# What the LLM receives as the user message. Your system prompt can rely on this:
-# it always gets the max number of queries, the preferences and the dealbreakers (JSON).
-HUMAN_TEMPLATE = """Return at most {max_queries} queries.
-
-Preferences:
-{preferences}
-
-Dealbreakers (never mention these):
-{dealbreakers}"""
+def load_system_prompt(language: str = DEFAULT_LANGUAGE) -> str:
+    return load_prompt("query", language)
 
 
-def load_system_prompt() -> str:
-    return SYSTEM_PROMPT_PATH.read_text(encoding="utf-8").strip()
-
-
-def build_prompt() -> ChatPromptTemplate:
+def build_prompt(language: str = DEFAULT_LANGUAGE) -> ChatPromptTemplate:
     # SystemMessage is NOT treated as a template, so the prompt file can contain
     # any characters (including curly braces) without escaping.
+    # What the LLM receives as the user message (load_human_template) always has the max number
+    # of queries, the preferences and the dealbreakers (JSON): your system prompt can rely on it.
     return ChatPromptTemplate.from_messages(
-        [SystemMessage(content=load_system_prompt()), ("human", HUMAN_TEMPLATE)]
+        [
+            SystemMessage(content=load_system_prompt(language)),
+            ("human", load_human_template("query", language)),
+        ]
     )
 
 
-def build_chain(model: str):
+def build_chain(model: str, language: str = DEFAULT_LANGUAGE):
     """Prompt -> LLM -> validated SearchQueries object."""
     llm = init_chat_model(model, temperature=0.3)
-    return build_prompt() | llm.with_structured_output(SearchQueries)
+    return build_prompt(language) | llm.with_structured_output(SearchQueries)
 
 
 def clean_queries(queries: list[str], limit: int) -> list[str]:
@@ -92,23 +88,50 @@ def clean_queries(queries: list[str], limit: int) -> list[str]:
     return result[:limit]
 
 
+def parse_queries(text: str) -> list[str]:
+    """Queries typed one per line: stripped, without empty lines or repeats (ignoring case).
+
+    Unlike clean_queries there is no cap, so the caller can tell the user there are too many.
+    """
+    lines = text.splitlines()
+    return clean_queries(lines, len(lines))
+
+
 # ----------------------------- the node --------------------------------
-def generate_queries(state: State) -> dict:
-    """Read preferences + dealbreakers from the state, return the new queries."""
-    settings = state["settings"]
+def request_queries(
+    settings: Settings, preferences: Preferences, dealbreakers: Dealbreakers
+) -> list[str]:
+    """Ask the model for the queries (one LLM call). Cleaned, at most max_queries.
+
+    The node below uses it, and so does the Run tab when you press "Generate queries".
+    """
     max_queries = settings.search.max_queries
-    result = build_chain(settings.models.query).invoke(
+    result = build_chain(settings.models.query, settings.ui.language).invoke(
         {
             "max_queries": max_queries,
-            "preferences": state["preferences"].model_dump_json(indent=2, exclude_none=True),
-            "dealbreakers": state["dealbreakers"].model_dump_json(indent=2, exclude_none=True),
+            "preferences": preferences.model_dump_json(indent=2, exclude_none=True),
+            "dealbreakers": dealbreakers.model_dump_json(indent=2, exclude_none=True),
         }
     )
     queries = clean_queries(result.queries, max_queries)
     log.info("%d search queries generated", len(queries))
     for query in queries:
         log.debug("query: %s", query)
-    return {"queries": queries}
+    return queries
+
+
+def generate_queries(state: State) -> dict:
+    """Keep the queries already in the state, or else ask the model for new ones."""
+    settings = state["settings"]
+    given = clean_queries(state.get("queries") or [], settings.search.max_queries)
+    if given:
+        log.info("%d search queries were given, the model was not asked", len(given))
+        for query in given:
+            log.debug("query: %s", query)
+        return {"queries": given}
+    return {
+        "queries": request_queries(settings, state["preferences"], state["dealbreakers"])
+    }
 
 
 # ----------------------------- the graph -------------------------------

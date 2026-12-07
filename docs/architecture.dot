@@ -1,0 +1,46 @@
+digraph architecture {
+  graph [bgcolor="white", rankdir=TB, nodesep=0.4, ranksep=0.55, pad=0.3, fontname="Helvetica", compound=true,
+         label=<<b>Architecture</b>>, labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.2,0.1", penwidth=1.2, fillcolor="#f7f7f7", color="#777777"];
+  edge  [color="#555555", arrowsize=0.8, fontname="Helvetica", fontsize=10];
+
+  subgraph cluster_entry {
+    label="Entry points"; style="rounded,dashed"; color="#999999"; fontsize=12;
+    ui  [label=<<b>Streamlit UI</b><br/><font point-size="10">Profile · Prompts · Run · Jobs<br/>5 interface languages</font>>, fillcolor="#e3f0ff", color="#2f6fb3"];
+    cli [label=<<b>cli.py</b><br/><font point-size="10">run · ui · check<br/>(cron, Docker)</font>>, fillcolor="#e3f0ff", color="#2f6fb3"];
+  }
+
+  runner [label=<<b>runner.py</b><br/><font point-size="10">runs the graph, records every run<br/>(success, failed, interrupted)</font>>, fillcolor="#e9f7e9", color="#3b8a3b"];
+  lg [label=<<b>graph.py: LangGraph StateGraph</b><br/><font point-size="10">10 nodes, one typed State</font>>, fillcolor="#e9f7e9", color="#3b8a3b"];
+
+  subgraph cluster_config {
+    label="Configuration (validated with pydantic)"; style="rounded"; color="#bbbbbb"; fontsize=12;
+    settings [label=<<b>settings.py</b><br/><font point-size="10">config.toml, strict schema</font>>];
+    prompts  [label=<<b>prompt_store.py</b><br/><font point-size="10">4 prompts × 5 languages<br/>editable copy in data/</font>>];
+    i18n     [label=<<b>i18n.py + locales/*.toml</b><br/><font point-size="10">UI, reports, errors</font>>];
+  }
+
+  subgraph cluster_ext {
+    label="External services"; style="rounded"; color="#bbbbbb"; fontsize=12;
+    tavily [label=<<b>Tavily</b><br/><font point-size="10">search + page extract</font>>, fillcolor="#fff1d6", color="#c08a1e"];
+    llm    [label=<<b>LLM provider</b><br/><font point-size="10">init_chat_model(&quot;provider:model&quot;)<br/>OpenAI, Anthropic, ...</font>>, fillcolor="#fff1d6", color="#c08a1e"];
+  }
+
+  subgraph cluster_data {
+    label="Your data (src/jobagent/data/, outside git)"; style="rounded"; color="#bbbbbb"; fontsize=12;
+    db      [label=<<b>jobs.db</b><br/><font point-size="10">SQLite: jobs + run history</font>>, fillcolor="#f0e6f7", color="#7a4ea0"];
+    files   [label=<<b>profile.json · config.toml<br/>prompts/ · reports/ · logs/</b>>, fillcolor="#f0e6f7", color="#7a4ea0"];
+  }
+
+  ui -> runner; cli -> runner; runner -> lg;
+  lg -> tavily [label="search, fetch"];
+  lg -> llm    [label="queries, extract, score"];
+  lg -> db     [label="dedupe, save"];
+  lg -> files  [label="report"];
+  settings -> lg [style=dashed, label="state[settings]"];
+  prompts  -> lg [style=dashed];
+  i18n     -> ui    [style=dashed];
+  i18n     -> lg [style=dashed, label="reports, reasons"];
+  ui -> files [style=dashed, label="edit profile, prompts, config"];
+  ui -> db    [style=dashed, label="Jobs tab"];
+}

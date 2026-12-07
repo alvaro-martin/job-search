@@ -1,0 +1,7 @@
+Return at most {max_queries} queries.
+
+Preferences:
+{preferences}
+
+Dealbreakers (never mention these):
+{dealbreakers}

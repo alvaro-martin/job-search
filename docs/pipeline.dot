@@ -1,0 +1,25 @@
+digraph pipeline {
+  graph [bgcolor="white", rankdir=TB, newrank=true, nodesep=0.35, ranksep=0.45, pad=0.3, fontname="Helvetica", splines=true,
+         label=<<b>The LangGraph pipeline</b>  (START, then 10 nodes in a straight line sharing one typed State, then END)<br/><font point-size="11">blue = LLM call · orange = Tavily API · green = plain code · purple = SQLite</font>>, labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.10", penwidth=1.2];
+  edge  [color="#555555", arrowsize=0.8, fontname="Helvetica", fontsize=10];
+
+
+  q  [label=<<b>generate_queries</b><br/><font point-size="10">LLM, structured output</font>>, fillcolor="#e3f0ff", color="#2f6fb3"];
+  s  [label=<<b>search_jobs</b><br/><font point-size="10">Tavily search</font>>,              fillcolor="#fff1d6", color="#c08a1e"];
+  d  [label=<<b>deduplicate</b><br/><font point-size="10">in run + SQLite</font>>,           fillcolor="#e9f7e9", color="#3b8a3b"];
+  t  [label=<<b>filter_by_title</b><br/><font point-size="10">plain code, free</font>>,         fillcolor="#e9f7e9", color="#3b8a3b"];
+  f  [label=<<b>fetch_pages</b><br/><font point-size="10">Tavily extract</font>>,            fillcolor="#fff1d6", color="#c08a1e"];
+  e  [label=<<b>extract_jobs</b><br/><font point-size="10">LLM, structured output</font>>,   fillcolor="#e3f0ff", color="#2f6fb3"];
+  fj [label=<<b>filter_jobs</b><br/><font point-size="10">plain code, dealbreakers</font>>, fillcolor="#e9f7e9", color="#3b8a3b"];
+  sc [label=<<b>score_jobs</b><br/><font point-size="10">LLM judges, code totals</font>>,  fillcolor="#e3f0ff", color="#2f6fb3"];
+  w  [label=<<b>write_report</b><br/><font point-size="10">Markdown file</font>>,             fillcolor="#e9f7e9", color="#3b8a3b"];
+  sv [label=<<b>save_jobs</b><br/><font point-size="10">SQLite</font>>,                    fillcolor="#f0e6f7", color="#7a4ea0"];
+
+  { rank=same; q; s; d; t; f; }
+  { rank=same; e; fj; sc; w; sv; }
+  q -> s -> d -> t -> f;
+  e -> fj -> sc -> w -> sv;
+  q -> e [style=invis, weight=10];
+  f -> e [constraint=true, label=" next row", fontcolor="#888888"];
+}

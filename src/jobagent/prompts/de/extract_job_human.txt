@@ -1,0 +1,5 @@
+Heutiges Datum: {today}
+Seiten-URL: {url}
+
+Text der Seite:
+{text}

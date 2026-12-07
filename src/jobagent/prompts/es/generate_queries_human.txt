@@ -1,0 +1,7 @@
+Devuelve como máximo {max_queries} consultas.
+
+Preferencias:
+{preferences}
+
+Condiciones excluyentes (nunca las menciones):
+{dealbreakers}
