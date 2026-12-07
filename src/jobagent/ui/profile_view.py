@@ -100,6 +100,15 @@ def language_rows(df: pd.DataFrame, language: str) -> list[dict]:
     return rows
 
 
+def salary_problem(sal_min, sal_max, currency: str) -> str | None:
+    """"currency_missing" if a salary amount is given without its currency, else None.
+
+    There is no default currency: you write it. The hint in the box is only a suggestion.
+    """
+    has_amount = sal_min is not None or sal_max is not None
+    return "currency_missing" if has_amount and not (currency or "").strip() else None
+
+
 def format_errors(error: ValidationError) -> list[str]:
     return [" → ".join(str(p) for p in e["loc"]) + f": {e['msg']}" for e in error.errors()]
 
@@ -306,8 +315,8 @@ def edit_form(language: str) -> None:
             value=sal.max if sal else None, key=key("sal_max"),
         )
         currency = c3.text_input(
-            tr("profile.form.currency"), value=sal.currency if sal else "BRL", max_chars=3,
-            key=key("currency"),
+            tr("profile.form.currency"), value=sal.currency if sal else "", max_chars=3,
+            key=key("currency"), placeholder=tr("profile.form.currency_hint"),
         )
         period = c4.selectbox(
             tr("profile.form.period"), SALARY_PERIODS,
@@ -346,6 +355,10 @@ def edit_form(language: str) -> None:
         saved = st.form_submit_button(tr("profile.save"), type="primary")
 
     if not saved:
+        return
+
+    if salary_problem(sal_min, sal_max, currency):
+        st.error(tr("profile.form.currency_missing", example=tr("profile.form.currency_hint")))
         return
 
     salary = None

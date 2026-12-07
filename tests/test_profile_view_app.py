@@ -105,6 +105,14 @@ def test_the_dropdowns_show_names_in_the_chosen_language(saved, language):
     ]
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_currency_is_empty_with_a_hint_of_the_language(saved, language):
+    at = app_in(language).run()
+    box = at.text_input(key="currency_0")
+    assert box.value == ""  # no default currency: the user writes it
+    assert box.placeholder == translate(language, "profile.form.currency_hint")
+
+
 # ----------------------------- changing the language -------------------
 def test_changing_the_language_keeps_what_you_typed_outside_the_form(saved):
     at = app_in("en").run()

@@ -32,6 +32,7 @@ from profile_view import (  # noqa: E402
     language_rows,
     problem_text,
     profile_from_json,
+    salary_problem,
 )
 from schemas.user_profile import ProfileDraft  # noqa: E402
 
@@ -263,3 +264,38 @@ def test_discarding_the_edits_starts_a_new_text_box_and_keeps_a_message_by_key(s
     profile_view.discard_json_clicked()
     assert st.session_state["json_version"] == 1 and "profile_json_0" not in st.session_state
     assert st.session_state["json_flash"][:2] == ("success", "profile.json.discarded")
+
+
+# ----------------------------- the salary has no default currency ------
+@pytest.mark.parametrize("sal_min, sal_max, currency, problem", [
+    (1000, None, "", "currency_missing"),
+    (None, 2000, "  ", "currency_missing"),
+    (1000, 2000, None, "currency_missing"),
+    (1000, 2000, "USD", None),
+    (None, None, "", None),  # no amount: nothing to complain about
+    (None, None, "EUR", None),
+])
+def test_an_amount_without_a_currency_is_a_problem_with_a_code(sal_min, sal_max, currency, problem):
+    assert salary_problem(sal_min, sal_max, currency) == problem
+
+
+@pytest.mark.parametrize("language", EVERY_LANGUAGE)
+def test_the_currency_hint_and_message_exist_in_every_language(language):
+    hint = translate(language, "profile.form.currency_hint")
+    assert len(hint) == 3 and hint.isupper()  # a code like USD, shown as a suggestion only
+    text = translate(language, "profile.form.currency_missing", example=hint)
+    assert hint in text and "{" not in text
+
+
+def test_a_profile_json_with_a_salary_but_no_currency_is_refused():
+    data = json.loads(json.dumps(VALID))
+    data["preferences"]["salary"] = {"min": 1000, "max": 2000, "period": "month"}
+    with pytest.raises(ProfileJsonError) as error:
+        profile_from_json(json.dumps(data))
+    assert any("currency" in values.get("text", "") for _, values in error.value.problems)
+
+
+def test_a_profile_json_with_a_currency_is_accepted():
+    data = json.loads(json.dumps(VALID))
+    data["preferences"]["salary"] = {"min": 1000, "max": 2000, "currency": "EUR", "period": "year"}
+    assert profile_from_json(json.dumps(data)).preferences.salary.currency == "EUR"

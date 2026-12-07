@@ -7,7 +7,10 @@ The interface around the editors is translated (i18n keys "prompts.*"). The prom
 are written in every language (src/jobagent/prompts/<language>/): the editor shows, and saves, the
 prompt of the language of the interface, and a run uses the prompt of that language, so what you
 read in the editor is exactly what the AI gets. Each language keeps its own text and its own
-unsaved edit (the key of the editor includes the language, because its content differs). The
+unsaved edit. The key of its editor includes the language, because the content differs, and the
+text typed and not saved is also copied to `prompt_drafts`: Streamlit deletes the state of a
+widget that is not drawn in a run, so without that copy an edit would be lost as soon as you
+looked at another language. The
 errors that prompt_store raises for the disk stay as they came. The tabs and the buttons are named
 by the key of the prompt (parse, query, extract, score), never by their text.
 """
@@ -136,7 +139,12 @@ def render_prompt(info: PromptInfo, language: str) -> None:
         st.error(translate(language, "prompts.read_error", reason=str(e)))
         restore_button(key, language)
         return
-    st.session_state.setdefault(text_key(key, language), in_use)
+    # The editor of another language is not drawn now, and Streamlit forgets its state; its text
+    # comes back from the drafts (or is the prompt in use, if nothing was typed).
+    drafts = st.session_state.setdefault("prompt_drafts", {})
+    widget_key = text_key(key, language)
+    if widget_key not in st.session_state:
+        st.session_state[widget_key] = drafts.get(widget_key, in_use)
 
     if customized:
         where = f"{language}/{info.filename}"  # data/prompts/<language>/<file>
@@ -146,9 +154,10 @@ def render_prompt(info: PromptInfo, language: str) -> None:
 
     # The prompt is what the AI reads: it is shown and saved as it is, in every language.
     typed = st.text_area(
-        translate(language, "prompts.editor_label"), height=420, key=text_key(key, language),
+        translate(language, "prompts.editor_label"), height=420, key=widget_key,
         label_visibility="collapsed",
     )
+    drafts[widget_key] = typed
     if has_unsaved_changes(typed, in_use):
         st.caption(translate(language, "common.unsaved_changes"))
     save_column, restore_column, _ = st.columns([1, 2, 6])

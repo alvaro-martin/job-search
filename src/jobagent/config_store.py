@@ -203,8 +203,8 @@ def save_settings(new: Settings, path: Path | str | None = None) -> None:
 
 # ----------------------------- the job board domains -------------------
 _SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://")
-_DOMAIN = re.compile(r"^[\w-]+(\.[\w-]+)+$")  # gupy.io, br.indeed.com
-_ITEM_WITH_COMMENT = re.compile(r'^\s*"([^"]*)"\s*,?\s*(#.*)$')  # "gupy.io",  # my favourite
+_DOMAIN = re.compile(r"^[\w-]+(\.[\w-]+)+$")  # example.com, uk.indeed.com
+_ITEM_WITH_COMMENT = re.compile(r'^\s*"([^"]*)"\s*,?\s*(#.*)$')  # "example.com",  # my favourite
 
 
 class _Unsupported(Exception):
@@ -212,17 +212,17 @@ class _Unsupported(Exception):
 
 
 def clean_domain(raw: str) -> str:
-    """What was typed, as a bare domain: 'https://Gupy.io/vagas?x=1' -> 'gupy.io'.
+    """What was typed, as a bare domain: 'https://Example.com/jobs?x=1' -> 'example.com'.
 
     Raises ConfigError, with a message to show, if it can't be a domain name.
     """
     domain = raw.strip().lower()
     if not domain:
-        raise ConfigError("Type a domain first, like gupy.io.")
+        raise ConfigError("Type a domain first, like example.com.")
     domain = _SCHEME.sub("", domain)
     domain = re.split(r"[/?#]", domain, maxsplit=1)[0]
     if not _DOMAIN.match(domain):
-        raise ConfigError(f"{raw.strip()!r} is not a domain name. Use a bare domain, like gupy.io.")
+        raise ConfigError(f"{raw.strip()!r} is not a domain name. Use a bare domain, like example.com.")
     return domain
 
 
@@ -419,8 +419,15 @@ def save_language(code: str, path: Path | str | None = None) -> None:
     current = load_settings(path)  # also refuses a broken config file
     if current.ui.language == code:
         return
-    expected = Settings.model_validate({**current.model_dump(), "ui": {"language": code}})
     old = _read_text(path)
+
+    # Job boards that are not written in the file follow the language, so they change with it.
+    expected_data = {**current.model_dump(), "ui": {"language": code}}
+    if "domains" not in (tomllib.loads(old).get("search") or {}):
+        expected_data["search"] = {
+            k: v for k, v in expected_data["search"].items() if k != "domains"
+        }
+    expected = Settings.model_validate(expected_data)
 
     text = old
     try:

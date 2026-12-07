@@ -12,7 +12,7 @@ from config_store import (
     with_values,
 )
 from i18n import LANGUAGES
-from settings import ConfigError, Settings, load_settings, with_language
+from settings import ConfigError, Settings, default_domains, load_settings, with_language
 
 # A config file as a person would have it: comments, a list, several tables.
 SAMPLE = """\
@@ -186,7 +186,10 @@ def test_a_run_follows_the_language_you_see(code):
     settings = Settings()
     changed = with_language(settings, code)
     assert changed.ui.language == code
-    assert changed.search == settings.search and changed.models == settings.models  # only the language
+    assert changed.models == settings.models and changed.fetch == settings.fetch
+    # the job boards that were not chosen follow the language; nothing else of `search` changes
+    assert changed.search.domains == default_domains(code)
+    assert changed.search.time_range == settings.search.time_range
 
 
 def test_the_same_language_gives_the_same_settings_object():

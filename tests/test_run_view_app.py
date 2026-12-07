@@ -19,11 +19,14 @@ sys.path.insert(0, str(JOBAGENT / "ui"))
 
 import run_view  # noqa: E402
 from i18n import LANGUAGES, load_messages, translate, translate_plural, translate_value  # noqa: E402
-from settings import Settings  # noqa: E402
+from settings import Settings, default_domains  # noqa: E402
 
 LANGUAGE_KEY = "language"  # i18n.LANGUAGE_STATE_KEY
 SETTINGS = Settings()
-DOMAINS = SETTINGS.search.domains
+# Boards the user chose: they are the same in every language, unlike the default boards, which
+# follow the language of the interface (and so differ from one language to the next).
+OWN_BOARDS = ["alpha.example.com", "beta.example.com", "gamma.example.com"]
+OWN_SETTINGS = Settings.model_validate({"search": {"domains": OWN_BOARDS}})
 
 CHECKS = [
     {"name": "TAVILY_API_KEY", "needed_by": "search and page download", "purpose": "search",
@@ -63,6 +66,12 @@ def tab(monkeypatch):
         raise FileNotFoundError
 
     monkeypatch.setattr(run_view, "load_initial_state", no_profile)
+
+
+@pytest.fixture
+def tab_with_own_boards(tab, monkeypatch):
+    """The same tab, with job boards written in the settings (so they do not follow the language)."""
+    monkeypatch.setattr(run_view, "load_settings", lambda: OWN_SETTINGS)
 
 
 @pytest.fixture
@@ -134,13 +143,12 @@ def test_the_numbers_of_the_estimate_and_of_the_boards_are_right(tab_with_profil
     assert not at.exception, describe(at)
     estimate = translate(
         language, "run.estimate.generate", searches=SETTINGS.search.max_queries,
-        boards=len(DOMAINS), pages=SETTINGS.fetch.max_pages,
+        boards=len(default_domains(language)), pages=SETTINGS.fetch.max_pages,
         ai_calls=2 * SETTINGS.fetch.max_pages + 1,
     )
     assert estimate in texts(at.info), describe(at)
-    boards = translate_plural(
-        language, "run.boards.count", len(DOMAINS), selected=len(DOMAINS), total=len(DOMAINS)
-    )
+    count = len(default_domains(language))  # the default boards of this language
+    boards = translate_plural(language, "run.boards.count", count, selected=count, total=count)
     assert boards in texts(at.markdown), "\n".join(texts(at.markdown))
 
 
@@ -155,24 +163,24 @@ def test_saved_queries_are_counted_with_the_right_plural(tab_with_profile, langu
     assert over in texts(at.markdown), "\n".join(texts(at.markdown))
     assert translate(language, "run.queries.basis_changed") in texts(at.caption)
     estimate = translate(
-        language, "run.estimate.saved", searches=min(2, limit), boards=len(DOMAINS),
+        language, "run.estimate.saved", searches=min(2, limit), boards=len(default_domains(language)),
         pages=SETTINGS.fetch.max_pages, ai_calls=2 * SETTINGS.fetch.max_pages,
     )
     assert estimate in texts(at.info), describe(at)
 
 
 # ----------------------------- changing the language -------------------
-def test_changing_the_language_keeps_what_you_typed_and_ticked(tab):
+def test_changing_the_language_keeps_what_you_typed_and_ticked(tab_with_own_boards):
     at = app_in("en").run()
     at.number_input(key="cfg_results_per_query_0").set_value(7).run()
-    at.checkbox(key=run_view.use_key(DOMAINS[0])).uncheck().run()
+    at.checkbox(key=run_view.use_key(OWN_BOARDS[0])).uncheck().run()
 
     for language in ("de", "ru", "es", "pt", "en"):
         at.session_state[LANGUAGE_KEY] = language
         at.run()
         assert not at.exception, describe(at)
         assert at.number_input(key="cfg_results_per_query_0").value == 7
-        assert at.checkbox(key=run_view.use_key(DOMAINS[0])).value is False
+        assert at.checkbox(key=run_view.use_key(OWN_BOARDS[0])).value is False
         # and the language really changed
         label = translate(language, "run.settings.results_per_query")
         assert at.number_input(key="cfg_results_per_query_0").label == label
@@ -219,3 +227,17 @@ def test_a_last_run_kept_by_an_older_version_does_not_break_the_tab(tab, tmp_pat
     }
     at.run()
     assert not at.exception, describe(at)
+
+
+# ----------------------------- the default boards follow the language ---
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_boards_shown_are_the_default_ones_of_the_language(tab, language):
+    at = app_in(language).run()
+    shown = [box.label for box in at.checkbox]
+    assert shown == default_domains(language)
+
+
+def test_boards_you_chose_are_shown_in_every_language(tab_with_own_boards):
+    for language in LANGUAGES:
+        at = app_in(language).run()
+        assert [box.label for box in at.checkbox] == OWN_BOARDS

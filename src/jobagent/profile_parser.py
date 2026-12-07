@@ -63,8 +63,11 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 URL = re.compile(
     r"(?:https?://|www\.)\S+|\b(?:linkedin|github|gitlab|behance|medium)\.com/\S*", re.IGNORECASE
 )
-CPF = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")  # Brazilian taxpayer id
-CEP = re.compile(r"(?<!\d)\d{5}-\d{3}(?!\d)")  # Brazilian postal code
+# Two patterns for ids that are very recognizable and rarely a false positive (Brazilian taxpayer
+# id and postal code). They are a second line of defence: the prompt already tells the AI never
+# to copy personal data into any field, and you can edit the profile before saving it.
+CPF = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
+CEP = re.compile(r"(?<!\d)\d{5}-\d{3}(?!\d)")
 PHONE_CANDIDATE = re.compile(r"(?<![\w/])\+?\(?\d[\d ().-]{7,}\d(?![\w/])")
 
 

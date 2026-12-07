@@ -21,15 +21,39 @@ from i18n import DEFAULT_LANGUAGE, LANGUAGES
 from paths import CONFIG_PATH
 from schemas.schemas import StrictModel
 
-DEFAULT_DOMAINS = [
-    "gupy.io",
-    "programathor.com.br",
-    "vagas.com.br",
-    "remotar.com.br",
-    "trampos.co",
-    "revelo.com.br",
-    "infojobs.com.br",
-]
+# The job boards searched when the config file has no `domains` list. There is one list per
+# language of the interface, for the country where that language is the usual one: English for
+# the United States, Spanish for Peru, Portuguese for Brazil, German for Germany and Russian for
+# Russia. They are a best-effort starting point, not a promise: boards close, change their
+# address or refuse automatic readers. Check them once, and add or remove boards in the Run tab
+# (that writes your own `domains` list to config.toml, and the defaults stop applying).
+DOMAINS_BY_LANGUAGE = {
+    "en": [
+        "indeed.com", "linkedin.com", "glassdoor.com", "ziprecruiter.com", "wellfound.com",
+        "dice.com", "builtin.com",
+    ],
+    "es": [
+        "pe.computrabajo.com", "bumeran.com.pe", "pe.indeed.com", "pe.linkedin.com",
+        "aptitus.com", "getonbrd.com",
+    ],
+    "pt": [
+        "gupy.io", "programathor.com.br", "vagas.com.br", "remotar.com.br", "trampos.co",
+        "revelo.com.br", "infojobs.com.br",
+    ],
+    "de": [
+        "stepstone.de", "de.indeed.com", "xing.com", "jobware.de", "stellenanzeigen.de",
+        "arbeitsagentur.de", "kimeta.de",
+    ],
+    "ru": [
+        "hh.ru", "superjob.ru", "rabota.ru", "career.habr.com", "geekjob.ru", "trudvsem.ru",
+        "zarplata.ru",
+    ],
+}
+
+
+def default_domains(language: str) -> list[str]:
+    """The job boards for `language`. A language without a list uses the English one."""
+    return list(DOMAINS_BY_LANGUAGE.get(language, DOMAINS_BY_LANGUAGE[DEFAULT_LANGUAGE]))
 
 
 class ConfigError(Exception):
@@ -44,7 +68,11 @@ class _Section(StrictModel):
 
 # ----------------------------- sections --------------------------------
 class SearchSettings(_Section):
-    domains: list[str] = Field(default_factory=lambda: list(DEFAULT_DOMAINS), min_length=1)
+    # On its own this is the English list. In Settings the default follows ui.language (see
+    # Settings.default_domains_of_the_language).
+    domains: list[str] = Field(
+        default_factory=lambda: default_domains(DEFAULT_LANGUAGE), min_length=1
+    )
     time_range: Literal["day", "week", "month", "year"] = "week"
     results_per_query: int = Field(1, ge=1, le=20)  # Tavily allows up to 20
     max_queries: int = Field(1, ge=1, le=20)  # each query costs Tavily credits
@@ -59,7 +87,7 @@ class SearchSettings(_Section):
         for domain in domains:
             domain = domain.strip().lower()
             if not domain or "/" in domain or any(c.isspace() for c in domain):
-                raise ValueError(f"{domain!r} should be a bare domain name, like 'gupy.io'")
+                raise ValueError(f"{domain!r} should be a bare domain name, like 'example.com'")
             cleaned.append(domain)
         return list(dict.fromkeys(cleaned))  # drop repeats, keep the order
 
@@ -103,8 +131,9 @@ class ModelSettings(_Section):
 
 
 class UiSettings(_Section):
-    """How the interface looks. The Streamlit language selector writes `language` (see
-    config_store.save_language); the pipeline and the command line never read it."""
+    """The language of the interface. The Streamlit language selector writes `language` (see
+    config_store.save_language). It is also the language of the prompts the AI steps use and of
+    the default job boards, so a run from the command line follows it too."""
 
     language: str = DEFAULT_LANGUAGE  # one of i18n.LANGUAGES: en, es, pt, de, ru
 
@@ -123,6 +152,23 @@ class Settings(_Section):
     score: ScoreSettings = Field(default_factory=ScoreSettings)
     models: ModelSettings = Field(default_factory=ModelSettings)
     ui: UiSettings = Field(default_factory=UiSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def default_domains_of_the_language(cls, data):
+        """Job boards you did not choose follow the language of the interface.
+
+        If the settings do not say which `domains` to search, the list of the language in
+        `ui.language` is used. A `domains` list that is written down always wins.
+        """
+        if not isinstance(data, dict):
+            return data
+        search = data.get("search", {})
+        if not isinstance(search, dict) or "domains" in search:
+            return data
+        ui = data.get("ui", {})
+        language = ui.get("language") if isinstance(ui, dict) else getattr(ui, "language", None)
+        return {**data, "search": {**search, "domains": default_domains(language)}}
 
 
 # ----------------------------- loading ---------------------------------
@@ -157,11 +203,16 @@ def with_language(settings: Settings, language: str) -> Settings:
     """The same settings with the interface language replaced by `language`.
 
     The Run tab uses it so that a run follows the language the user is looking at (it picks the
-    prompts), even if that choice could not be written to config.toml.
+    prompts and the default job boards), even if that choice could not be written to config.toml.
+    Job boards you chose yourself are kept; the default ones follow the new language.
     """
     if settings.ui.language == language:
         return settings
-    return settings.model_copy(update={"ui": UiSettings(language=language)})
+    changes: dict = {"ui": UiSettings(language=language)}
+    if list(settings.search.domains) == default_domains(settings.ui.language):
+        boards = default_domains(language)
+        changes["search"] = settings.search.model_copy(update={"domains": boards})
+    return settings.model_copy(update=changes)
 
 
 def load_settings(path: Path | str | None = None) -> Settings:

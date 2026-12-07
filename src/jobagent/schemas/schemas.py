@@ -68,7 +68,7 @@ class Profile(StrictModel):
 class SalaryRange(StrictModel):
     min: int | None = Field(None, ge=0)
     max: int | None = Field(None, ge=0)
-    currency: str = Field("BRL", min_length=3, max_length=3)
+    currency: str = Field(min_length=3, max_length=3)  # no default: you write it (USD, EUR...)
     period: Literal["month", "year"] = "month"
 
     @model_validator(mode="after")
@@ -93,7 +93,7 @@ class Preferences(StrictModel):
 # Everything here is STRICT: a job that matches any of it is thrown out.
 class Dealbreakers(StrictModel):
     stacks: list[str] = Field(default_factory=list)  # technologies you refuse
-    title_keywords: list[str] = Field(default_factory=list)  # e.g. "estagio"
+    title_keywords: list[str] = Field(default_factory=list)  # e.g. "intern", "internship"
     companies: list[str] = Field(default_factory=list)
     work_models: list[WorkModel] = Field(default_factory=list)  # e.g. ["onsite"]
     contract_types: list[ContractType] = Field(default_factory=list)

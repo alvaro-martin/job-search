@@ -6,7 +6,7 @@ Rules, all in plain code so they are predictable and testable:
   - an excluded company                                      -> reject
   - an excluded work model                                   -> reject
   - ALL the contract types the job offers are excluded       -> reject
-    (if it offers CLT or PJ and only PJ is excluded, it stays)
+    (if it offers employee and contractor and only contractor is excluded, it stays)
   - posted more than settings.search.max_age_days ago        -> reject
 
 When the page does not state something we would have liked to check, the job is NOT

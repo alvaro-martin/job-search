@@ -205,6 +205,18 @@ def test_a_display_name_never_belongs_to_two_values_in_any_language():
         assert not clashes, f"value.{group}: a name that means two values: {clashes}"
 
 
+# Examples in the texts belong to the country of their language (the default job boards): the
+# Brazilian ones only in Portuguese.
+BRAZILIAN_EXAMPLES = re.compile(r"gupy|vagas\.com|\bCLT\b|estagio|Brasil|Brazil|\bBRL\b", re.I)
+
+
+@pytest.mark.parametrize("language", [code for code in LANGUAGES if code != "pt"])
+def test_no_example_outside_portuguese_is_brazilian(language):
+    for key, message in load_messages(language).items():
+        for text in forms_of(message):
+            assert not BRAZILIAN_EXAMPLES.search(text), f"{language}: {key!r} has a Brazilian example"
+
+
 # ----------------------------- keys in the code ------------------------
 def ui_sources() -> list[Path]:
     return sorted((JOBAGENT / "ui").glob("*.py"))

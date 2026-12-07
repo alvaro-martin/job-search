@@ -17,7 +17,7 @@ from config_store import (
     with_domains,
     with_values,
 )
-from settings import DEFAULT_DOMAINS, ConfigError, Settings, load_settings
+from settings import ConfigError, Settings, default_domains, load_settings
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = PROJECT_ROOT / "src" / "jobagent" / "data" / "config.example.toml"
@@ -327,14 +327,14 @@ def test_a_missing_domains_list_is_added_with_the_defaults_and_the_new_domain(tm
     path.write_text('[search]\ntime_range = "day"\n\n[models]\nquery = "openai:a"\n', encoding="utf-8")
     add_domain("x.com", path)
     loaded = load_settings(path)
-    assert loaded.search.domains == [*DEFAULT_DOMAINS, "x.com"]
+    assert loaded.search.domains == [*default_domains("en"), "x.com"]
     assert loaded.search.time_range == "day" and loaded.models.query == "openai:a"
 
 
 def test_a_missing_file_is_created_when_a_domain_is_added(tmp_path):
     path = tmp_path / "data" / "config.toml"
     add_domain("x.com", path)
-    assert load_settings(path).search.domains == [*DEFAULT_DOMAINS, "x.com"]
+    assert load_settings(path).search.domains == [*default_domains("en"), "x.com"]
 
 
 def test_saving_the_same_domains_twice_gives_the_same_file(config):
