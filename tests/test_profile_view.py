@@ -179,13 +179,15 @@ def test_the_top_level_problem_has_no_values():
     assert "top level must be an object" in error.value.messages[0]
 
 
-def test_a_validation_problem_is_kept_as_pydantic_wrote_it():
+def test_a_validation_problem_is_kept_as_pydantic_s_error_not_as_text():
     data = json.loads(json.dumps(VALID))
     data["preferences"]["target_roles"] = []
     with pytest.raises(ProfileJsonError) as error:
         profile_from_json(json.dumps(data))
     (key, values), = error.value.problems
-    assert key is None and "target_roles" in values["text"]
+    assert key is None and values["error"]["type"] == "too_short"  # written when it is shown
+    assert "preferences → target_roles" in error.value.messages[0]
+    assert "target_roles" in problem_text("es", key, values)
 
 
 @pytest.mark.parametrize("language", EVERY_LANGUAGE)
@@ -214,18 +216,18 @@ def test_no_saved_profile_gives_an_empty_draft_and_no_error(st):
     assert draft == ProfileDraft() and error is None
 
 
-def test_an_unreadable_profile_gives_the_reason_as_raised_not_a_sentence(st):
+def test_an_unreadable_profile_gives_the_exception_not_a_sentence(st):
     profile_view.PROFILE_PATH.write_text("not json", encoding="utf-8")
     draft, reason = profile_view.load_saved_draft()
     assert draft == ProfileDraft()
-    assert reason and "Could not read the saved profile" not in reason  # the sentence is translated
+    assert isinstance(reason, Exception)  # written in the language of the screen when shown
 
 
 def test_the_session_keeps_the_reason_not_a_translated_sentence(st):
     profile_view.PROFILE_PATH.write_text("not json", encoding="utf-8")
     del st.session_state["draft"]
     profile_view.init_state()
-    assert "Could not read" not in st.session_state["load_error"]
+    assert isinstance(st.session_state["load_error"], Exception)
 
 
 # ----------------------------- the JSON buttons ------------------------
@@ -292,7 +294,7 @@ def test_a_profile_json_with_a_salary_but_no_currency_is_refused():
     data["preferences"]["salary"] = {"min": 1000, "max": 2000, "period": "month"}
     with pytest.raises(ProfileJsonError) as error:
         profile_from_json(json.dumps(data))
-    assert any("currency" in values.get("text", "") for _, values in error.value.problems)
+    assert any("currency" in message for message in error.value.messages)
 
 
 def test_a_profile_json_with_a_currency_is_accepted():

@@ -13,9 +13,10 @@ Texts come from i18n (keys "profile.*"). What the code works with is never a tra
     language_rows turns it back into the stored value (in any language, so a table edited
     before a language change still saves correctly).
   - Widget keys are fixed names plus a version number, never a text.
-  - Messages kept for the next draw are a key and values (flash.py). What the AI wrote, what
-    you wrote and the errors of pydantic and the parser are shown as they came (English or
-    your own words).
+  - Messages kept for the next draw are a key and values (flash.py). What the AI wrote and what
+    you wrote are shown as they came. The errors of the parser, of the settings and of pydantic
+    are kept language-free (the exception, or pydantic's error dicts) and written in the
+    language of the screen by user_errors.py; an error we have no text for stays in English.
 """
 
 import io
@@ -33,6 +34,7 @@ from profile_parser import ProfileInputError, extract_pdf_text, parse_profile
 from schemas.schemas import ContractType, LanguageLevel, Seniority, WorkModel
 from schemas.user_profile import ProfileDraft, UserProfile
 from settings import ConfigError, load_settings
+from user_errors import error_text, validation_line, validation_lines
 
 SENIORITY = [s.value for s in Seniority]
 WORK_MODELS = [w.value for w in WorkModel]
@@ -109,17 +111,23 @@ def salary_problem(sal_min, sal_max, currency: str) -> str | None:
     return "currency_missing" if has_amount and not (currency or "").strip() else None
 
 
-def format_errors(error: ValidationError) -> list[str]:
-    return [" → ".join(str(p) for p in e["loc"]) + f": {e['msg']}" for e in error.errors()]
+def format_errors(error: ValidationError, language: str) -> list[str]:
+    """The problems of a profile, one line each, in `language` (user_errors.validation_line)."""
+    return validation_lines(error.errors(), language)
 
 
 # A problem of the profile text, as (the key of its text or None, its values). Without a key
-# it is the line of a validation error as pydantic wrote it, kept as it is (key None, "text").
+# it is one error of pydantic, kept as its dict under "error" and written when it is shown
+# (or, for a problem made elsewhere, a line of text under "text", shown as it is).
 Problem = tuple[str | None, dict]
 
 
 def problem_text(language: str, key: str | None, values: dict) -> str:
-    return translate(language, key, **values) if key else values["text"]
+    if key:
+        return translate(language, key, **values)
+    if "error" in values:
+        return validation_line(values["error"], language)
+    return values["text"]
 
 
 def bullets(lines: list[str]) -> str:
@@ -162,20 +170,21 @@ def profile_from_json(text: str) -> UserProfile:
     try:
         return UserProfile.model_validate(data)
     except ValidationError as e:
-        raise ProfileJsonError([(None, {"text": line}) for line in format_errors(e)]) from e
+        raise ProfileJsonError([(None, {"error": error}) for error in e.errors()]) from e
 
 
-def load_saved_draft() -> tuple[ProfileDraft, str | None]:
+def load_saved_draft() -> tuple[ProfileDraft, Exception | None]:
     """The saved profile as an editable draft (or an empty one), plus why it could not be read.
 
-    The reason is the error as raised (English); the screen puts it in a translated sentence.
+    The reason is the exception as raised, not a text: the screen writes it in its language
+    (user_errors.error_text) inside a translated sentence.
     """
     if not PROFILE_PATH.exists():
         return ProfileDraft(), None
     try:
         user = UserProfile.load(PROFILE_PATH)
     except (ValueError, OSError) as e:
-        return ProfileDraft(), str(e)
+        return ProfileDraft(), e
     return ProfileDraft.model_validate(user.model_dump(mode="json")), None
 
 
@@ -223,7 +232,7 @@ def init_state() -> None:
     if "draft" not in st.session_state:
         draft, error = load_saved_draft()
         st.session_state.draft = draft
-        st.session_state.load_error = error  # why it could not be read (not a translated text)
+        st.session_state.load_error = error  # why it could not be read: the exception, not a text
         # Widget keys include this number. Bumping it recreates every widget with new values.
         st.session_state.version = 0
         # Same idea for the JSON editor: bumping it rewrites the text box from the draft.
@@ -238,7 +247,7 @@ def analyze(uploaded, notes: str, language: str) -> None:
             # the prompt of the interface's language: the AI answers in it
             draft = parse_profile(cv_text=cv_text, notes=notes, model=model, language=language)
     except (ConfigError, ProfileInputError) as e:
-        st.error(str(e))  # written by the parser or the settings: shown as it came
+        st.error(error_text(e, language))  # a message of the parser or the settings
         return
     except Exception as e:  # missing API key, network error, model error...
         st.error(translate(language, "profile.analyze_failed", reason=str(e)))
@@ -397,8 +406,7 @@ def edit_form(language: str) -> None:
     try:
         user = ProfileDraft.model_validate(data).to_user_profile()
     except ValidationError as e:
-        # The lines are the validation errors as pydantic wrote them: shown as they came.
-        st.error(tr("profile.form.cannot_save", problems=bullets(format_errors(e))))
+        st.error(tr("profile.form.cannot_save", problems=bullets(format_errors(e, language))))
         return
     user.save(PROFILE_PATH)
     st.session_state.draft = ProfileDraft.model_validate(user.model_dump(mode="json"))
@@ -475,7 +483,8 @@ def render() -> None:
 
     init_state()
     if st.session_state.load_error:
-        st.warning(tr("profile.load_error", reason=st.session_state.load_error))
+        reason = error_text(st.session_state.load_error, language)
+        st.warning(tr("profile.load_error", reason=reason))
 
     st.subheader(tr("profile.step1.title"))
     st.caption(tr("profile.step1.caption"))

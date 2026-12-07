@@ -25,6 +25,7 @@ from pypdf import PdfReader
 from i18n import DEFAULT_LANGUAGE
 from prompt_store import load_human_template, load_prompt
 from schemas.user_profile import ProfileDraft
+from user_errors import UserError
 
 load_dotenv()
 
@@ -33,8 +34,9 @@ MAX_CHARS = 30_000  # a CV is far shorter; this only guards against huge files
 MIN_PDF_CHARS = 100  # less text than this means the PDF is probably a scan (images)
 
 
-class ProfileInputError(ValueError):
-    """The user's input can't be used. The message is written to be shown in the UI."""
+class ProfileInputError(UserError, ValueError):
+    """The user's input can't be used. str() is the English text; the UI shows
+    user_errors.error_text(error, language). Raise it with a key of "error.profile.*"."""
 
 
 # ----------------------------- 1. PDF -> text -------------------------
@@ -43,18 +45,16 @@ def extract_pdf_text(source: str | Path | BinaryIO) -> str:
     try:
         reader = PdfReader(source)
         if reader.is_encrypted and not reader.decrypt(""):
-            raise ProfileInputError("This PDF is password-protected. Remove the password and try again.")
+            raise ProfileInputError("error.profile.pdf_password")
         text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
     except ProfileInputError:
         raise
     except Exception as e:
-        raise ProfileInputError(f"Could not read this file as a PDF ({type(e).__name__}).") from e
+        # the name of the exception is a raw detail for debugging: it stays as it is
+        raise ProfileInputError("error.profile.pdf_unreadable", detail=type(e).__name__) from e
 
     if len(text) < MIN_PDF_CHARS:
-        raise ProfileInputError(
-            "Almost no text was found in this PDF. It may be a scan (images). "
-            "Export it as a text PDF, or paste your CV text in the notes box instead."
-        )
+        raise ProfileInputError("error.profile.pdf_no_text")
     return text[:MAX_CHARS]
 
 
@@ -110,7 +110,7 @@ def parse_profile(
     """
     cv_text, notes = cv_text.strip(), notes.strip()
     if not cv_text and not notes:
-        raise ProfileInputError("Upload a CV or write something about yourself first.")
+        raise ProfileInputError("error.profile.no_input")
 
     draft = build_chain(model, language).invoke(
         {
@@ -120,5 +120,5 @@ def parse_profile(
         }
     )
     if draft is None:
-        raise ProfileInputError("The model did not return a usable profile. Please try again.")
+        raise ProfileInputError("error.profile.no_result")
     return draft

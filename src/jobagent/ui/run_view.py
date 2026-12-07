@@ -41,6 +41,7 @@ from run_history import RunTrigger
 from runner import SETUP_STEP, PipelineError, run_pipeline
 from settings import ConfigError, Settings, load_settings, with_language
 from setup_check import check_keys
+from user_errors import error_text
 
 log = get_logger(__name__)
 
@@ -183,8 +184,8 @@ def save_settings_clicked() -> None:
     try:
         config_store.save_settings(config_store.with_values(load_settings(), typed))
     except ConfigError as e:
-        # The reason is the error of config_store, written in English: it is shown as it is.
-        set_flash("cfg_flash", "error", "run.settings.not_saved", reason=str(e))
+        # The error itself is kept: show_flash writes it in the language of the drawing.
+        set_flash("cfg_flash", "error", "run.settings.not_saved", reason=e)
         return
     set_flash("cfg_flash", "success", "run.settings.saved", path=str(CONFIG_PATH))
 
@@ -295,7 +296,7 @@ def add_domain_clicked() -> None:
     try:
         domain = config_store.add_domain(st.session_state.get("domain_new", ""))
     except ConfigError as e:
-        set_flash("domain_flash", "error", "run.boards.not_added", reason=str(e))
+        set_flash("domain_flash", "error", "run.boards.not_added", reason=e)
         return
     st.session_state.pop(use_key(domain), None)  # a new board starts ticked
     set_flash("domain_flash", "success", "run.boards.added", domain=domain, file=CONFIG_PATH.name)
@@ -305,7 +306,7 @@ def remove_domain_clicked(domain: str) -> None:
     try:
         config_store.remove_domain(domain)
     except ConfigError as e:
-        set_flash("domain_flash", "error", "run.boards.not_removed", reason=str(e))
+        set_flash("domain_flash", "error", "run.boards.not_removed", reason=e)
         return
     st.session_state.pop(use_key(domain), None)
     set_flash("domain_flash", "success", "run.boards.removed", domain=domain, file=CONFIG_PATH.name)
@@ -594,7 +595,7 @@ def render() -> None:
         # language you are looking at: it picks the prompts the AI steps use.
         settings = with_language(load_settings(), language)
     except ConfigError as e:
-        st.error(tr("run.settings_error", reason=str(e)))  # the problem is shown as written
+        st.error(tr("run.settings_error", reason=error_text(e, language)))
         return
     checks = check_keys(settings)
     show_setup(checks, language)
@@ -607,7 +608,7 @@ def render() -> None:
     except FileNotFoundError:
         problem = tr("run.profile_missing")
     except ValueError as e:
-        problem = tr("run.profile_invalid", reason=str(e))
+        problem = tr("run.profile_invalid", reason=error_text(e, language))
     if problem:
         st.warning(problem)
     else:

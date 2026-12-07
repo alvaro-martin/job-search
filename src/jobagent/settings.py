@@ -20,6 +20,7 @@ from pydantic import ConfigDict, Field, ValidationError, field_validator, model_
 from i18n import DEFAULT_LANGUAGE, LANGUAGES
 from paths import CONFIG_PATH
 from schemas.schemas import StrictModel
+from user_errors import CodedValueError, UserError, validation_lines
 
 # The job boards searched when the config file has no `domains` list. There is one list per
 # language of the interface, for the country where that language is the usual one: English for
@@ -56,8 +57,9 @@ def default_domains(language: str) -> list[str]:
     return list(DOMAINS_BY_LANGUAGE.get(language, DOMAINS_BY_LANGUAGE[DEFAULT_LANGUAGE]))
 
 
-class ConfigError(Exception):
-    """The config file has a problem. The message is written to be shown to the user."""
+class ConfigError(UserError):
+    """The config file has a problem. str() is the English text (logs, command line); the UI
+    shows user_errors.error_text(error, language). Raise it with a key of "error.config.*"."""
 
 
 class _Section(StrictModel):
@@ -87,7 +89,7 @@ class SearchSettings(_Section):
         for domain in domains:
             domain = domain.strip().lower()
             if not domain or "/" in domain or any(c.isspace() for c in domain):
-                raise ValueError(f"{domain!r} should be a bare domain name, like 'example.com'")
+                raise CodedValueError("validation.bare_domain", domain=repr(domain))
             cleaned.append(domain)
         return list(dict.fromkeys(cleaned))  # drop repeats, keep the order
 
@@ -112,7 +114,7 @@ class ScoreWeights(_Section):
     @model_validator(mode="after")
     def check_some_weight(self) -> "ScoreWeights":
         if not any(self.model_dump().values()):
-            raise ValueError("at least one weight must be above 0")
+            raise CodedValueError("validation.no_weight")
         return self
 
 
@@ -142,7 +144,7 @@ class UiSettings(_Section):
     def check_language(cls, language: str) -> str:
         if language not in LANGUAGES:
             codes = ", ".join(LANGUAGES)
-            raise ValueError(f"{language!r} is not a language of the interface; use one of {codes}")
+            raise CodedValueError("validation.unknown_language", code=repr(language), codes=codes)
         return language
 
 
@@ -180,23 +182,14 @@ def read_config_file(path: Path) -> dict:
         # utf-8-sig also accepts a file saved with a BOM, as some Windows editors do
         return tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
-        raise ConfigError(f"{path} is not valid TOML: {e}") from e
+        raise ConfigError("error.config.not_toml", path=str(path), reason=str(e)) from e
     except OSError as e:
-        raise ConfigError(f"Could not read {path}: {e}") from e
+        raise ConfigError("error.config.read_failed", path=str(path), reason=str(e)) from e
 
 
-def format_errors(error: ValidationError) -> list[str]:
-    lines = []
-    for e in error.errors():
-        where = " → ".join(str(part) for part in e["loc"]) or "(top level)"
-        if e["type"] == "extra_forbidden":
-            lines.append(f"{where}: unknown setting (check the spelling)")
-            continue
-        line = f"{where}: {e['msg']}"
-        if isinstance(e.get("input"), str | int | float | bool):
-            line += f" (got {e['input']!r})"
-        lines.append(line)
-    return lines
+def format_errors(error: ValidationError, language: str = DEFAULT_LANGUAGE) -> list[str]:
+    """The problems of the settings, one line each, with the value that was given."""
+    return validation_lines(error.errors(), language, show_input=True)
 
 
 def with_language(settings: Settings, language: str) -> Settings:
@@ -225,5 +218,4 @@ def load_settings(path: Path | str | None = None) -> Settings:
     try:
         return Settings.model_validate(read_config_file(path))
     except ValidationError as e:
-        problems = "\n".join(f"  - {line}" for line in format_errors(e))
-        raise ConfigError(f"Invalid settings in {path}:\n{problems}") from e
+        raise ConfigError("error.config.invalid_file", path=str(path), problems=e.errors()) from e

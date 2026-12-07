@@ -220,8 +220,12 @@ def test_no_example_outside_portuguese_is_brazilian(language):
 
 
 # ----------------------------- keys in the code ------------------------
-# Modules outside ui/ that write texts the user reads: the reasons of a rejection and the report.
-NON_UI_SOURCES = ["reasons.py", "write_report.py"]
+# Modules outside ui/ that write texts the user reads: the reasons of a rejection, the report,
+# and the errors of the settings, of the CV reader and of validation.
+NON_UI_SOURCES = [
+    "reasons.py", "write_report.py", "user_errors.py", "settings.py", "config_store.py",
+    "profile_parser.py", "schemas/schemas.py",
+]
 
 
 def ui_sources() -> list[Path]:

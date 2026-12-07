@@ -21,8 +21,10 @@ import run_view  # noqa: E402
 from i18n import LANGUAGE_STATE_KEY, LANGUAGES, t  # noqa: E402
 from logs import setup_logging  # noqa: E402
 from settings import ConfigError  # noqa: E402
+from user_errors import error_text  # noqa: E402
 
-LANGUAGE_ERROR_KEY = "language_save_error"  # why the language could not be saved (not translated)
+# Why the language could not be saved: the exception itself, never a translated text.
+LANGUAGE_ERROR_KEY = "language_save_error"
 
 setup_logging()  # console and data/logs/jobagent.log; does nothing if already set up
 
@@ -40,7 +42,7 @@ def language_changed() -> None:
     try:
         config_store.save_language(st.session_state[LANGUAGE_STATE_KEY])
     except ConfigError as e:
-        st.session_state[LANGUAGE_ERROR_KEY] = str(e)
+        st.session_state[LANGUAGE_ERROR_KEY] = e
 
 
 st.set_page_config(page_title=t("app.title"), layout="wide")
@@ -56,7 +58,8 @@ language_column.selectbox(
 )
 language_error = st.session_state.pop(LANGUAGE_ERROR_KEY, None)
 if language_error:
-    st.warning(t("app.language.not_saved", reason=language_error))
+    language = st.session_state[LANGUAGE_STATE_KEY]
+    st.warning(t("app.language.not_saved", reason=error_text(language_error, language)))
 
 tab_profile, tab_prompts, tab_run, tab_jobs = st.tabs(
     [t("app.tab.profile"), t("app.tab.prompts"), t("app.tab.run"), t("app.tab.jobs")]

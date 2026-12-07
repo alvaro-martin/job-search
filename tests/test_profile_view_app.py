@@ -18,6 +18,7 @@ sys.path.insert(0, str(JOBAGENT / "ui"))
 
 import profile_view  # noqa: E402
 from i18n import LANGUAGES, load_messages, translate, translate_value  # noqa: E402
+from user_errors import error_text  # noqa: E402
 from schemas.user_profile import UserProfile  # noqa: E402
 
 LANGUAGE_KEY = "language"  # i18n.LANGUAGE_STATE_KEY
@@ -168,4 +169,5 @@ def test_an_unreadable_saved_profile_is_explained_in_the_chosen_language(tmp_pat
     _, reason = profile_view.load_saved_draft()
     at = app_in(language).run()
     assert not at.exception, describe(at)
-    assert translate(language, "profile.load_error", reason=reason) in texts(at.warning)
+    expected = translate(language, "profile.load_error", reason=error_text(reason, language))
+    assert expected in texts(at.warning)

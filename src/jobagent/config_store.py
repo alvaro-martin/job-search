@@ -34,7 +34,7 @@ from pydantic import ValidationError
 
 from i18n import DEFAULT_LANGUAGE, LANGUAGES
 from paths import CONFIG_PATH
-from settings import ConfigError, Settings, format_errors, load_settings
+from settings import ConfigError, Settings, load_settings
 
 WEIGHTS_TOTAL = 100
 WEIGHT_NAMES = ("role", "stack", "experience", "logistics", "salary")
@@ -80,7 +80,7 @@ def with_values(settings: Settings, values: dict[str, int | str]) -> Settings:
     """`settings` with the edited values on top, validated. Raises ConfigError if they can't be used."""
     total = sum(values[name] for name in WEIGHT_NAMES)
     if total != WEIGHTS_TOTAL:
-        raise ConfigError(f"The score weights must add up to {WEIGHTS_TOTAL}, but they add up to {total}.")
+        raise ConfigError("error.config.weights_total", required=WEIGHTS_TOTAL, total=total)
     data = settings.model_dump()
     for name, (table, key) in FIELDS.items():
         target = data
@@ -90,8 +90,7 @@ def with_values(settings: Settings, values: dict[str, int | str]) -> Settings:
     try:
         return Settings.model_validate(data)
     except ValidationError as e:
-        problems = "\n".join(f"  - {line}" for line in format_errors(e))
-        raise ConfigError(f"These settings can't be used:\n{problems}") from e
+        raise ConfigError("error.config.invalid_values", problems=e.errors()) from e
 
 
 # ----------------------------- the file --------------------------------
@@ -152,11 +151,8 @@ def update_text(
     return "\n".join(out).strip("\n") + "\n"
 
 
-def _unsafe_message(path: Path) -> str:
-    return (
-        f"{path} is written in a way this screen can't update safely, so it was left "
-        "as it was. Edit the file by hand, or change it back to the layout of config.example.toml."
-    )
+def _unsafe(path: Path) -> ConfigError:
+    return ConfigError("error.config.unsafe", path=str(path))
 
 
 def _read_text(path: Path) -> str:
@@ -164,7 +160,7 @@ def _read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8-sig") if path.exists() else NEW_FILE_HEADER
     except (OSError, UnicodeDecodeError) as e:
-        raise ConfigError(f"Could not read {path}: {e}") from e
+        raise ConfigError("error.config.read_failed", path=str(path), reason=str(e)) from e
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -177,7 +173,7 @@ def _write_text(path: Path, text: str) -> None:
     except OSError as e:
         with contextlib.suppress(OSError):  # best effort: the real problem is the one to report
             tmp.unlink(missing_ok=True)
-        raise ConfigError(f"Could not write {path}: {e}") from e
+        raise ConfigError("error.config.write_failed", path=str(path), reason=str(e)) from e
 
 
 def save_settings(new: Settings, path: Path | str | None = None) -> None:
@@ -195,7 +191,7 @@ def save_settings(new: Settings, path: Path | str | None = None) -> None:
     except (tomllib.TOMLDecodeError, ValidationError):
         reloaded = None
     if reloaded != new:
-        raise ConfigError(_unsafe_message(path))
+        raise _unsafe(path)
     if path.exists() and text == old:
         return  # nothing changed
     _write_text(path, text)
@@ -218,11 +214,11 @@ def clean_domain(raw: str) -> str:
     """
     domain = raw.strip().lower()
     if not domain:
-        raise ConfigError("Type a domain first, like example.com.")
+        raise ConfigError("error.config.domain_empty")
     domain = _SCHEME.sub("", domain)
     domain = re.split(r"[/?#]", domain, maxsplit=1)[0]
     if not _DOMAIN.match(domain):
-        raise ConfigError(f"{raw.strip()!r} is not a domain name. Use a bare domain, like example.com.")
+        raise ConfigError("error.config.not_a_domain", typed=repr(raw.strip()))
     return domain
 
 
@@ -233,14 +229,13 @@ def with_domains(settings: Settings, domains: list[str]) -> Settings:
     the list is empty or has something that is not a domain.
     """
     if not domains:
-        raise ConfigError("Select at least one job board to search.")
+        raise ConfigError("error.config.no_board_selected")
     data = settings.model_dump()
     data["search"]["domains"] = list(domains)
     try:
         return Settings.model_validate(data)
     except ValidationError as e:
-        problems = "\n".join(f"  - {line}" for line in format_errors(e))
-        raise ConfigError(f"These job boards can't be used:\n{problems}") from e
+        raise ConfigError("error.config.invalid_boards", problems=e.errors()) from e
 
 
 def _render_domains(domains: list[str], comments: dict[str, str] | None = None) -> list[str]:
@@ -350,7 +345,7 @@ def save_domains(domains: list[str], path: Path | str | None = None) -> list[str
     path = Path(path) if path is not None else CONFIG_PATH
     cleaned = list(dict.fromkeys(clean_domain(d) for d in domains))
     if not cleaned:
-        raise ConfigError("Keep at least one job board: a search needs somewhere to look.")
+        raise ConfigError("error.config.keep_one_board")
     expected = with_domains(load_settings(path), cleaned)  # also refuses a broken config file
     old = _read_text(path)
 
@@ -361,7 +356,7 @@ def save_domains(domains: list[str], path: Path | str | None = None) -> list[str
     except (_Unsupported, tomllib.TOMLDecodeError, ValidationError):
         reloaded = None
     if reloaded != expected:
-        raise ConfigError(_unsafe_message(path))
+        raise _unsafe(path)
     if path.exists() and text == old:
         return cleaned  # nothing changed
     _write_text(path, text)
@@ -376,7 +371,7 @@ def add_domain(raw: str, path: Path | str | None = None) -> str:
     domain = clean_domain(raw)
     current = load_settings(path).search.domains
     if domain in current:
-        raise ConfigError(f"{domain} is already in the list.")
+        raise ConfigError("error.config.board_exists", domain=domain)
     save_domains([*current, domain], path)
     return domain
 
@@ -385,9 +380,9 @@ def remove_domain(domain: str, path: Path | str | None = None) -> None:
     """Remove `domain` from the list in the config file. The last one can't be removed."""
     current = load_settings(path).search.domains
     if domain not in current:
-        raise ConfigError(f"{domain} is not in the list. The file may have been edited meanwhile.")
+        raise ConfigError("error.config.board_missing", domain=domain)
     if len(current) == 1:
-        raise ConfigError("This is the last job board. Add another one before removing it.")
+        raise ConfigError("error.config.last_board")
     save_domains([d for d in current if d != domain], path)
 
 
@@ -414,7 +409,7 @@ def save_language(code: str, path: Path | str | None = None) -> None:
     """
     if code not in LANGUAGES:
         codes = ", ".join(LANGUAGES)
-        raise ConfigError(f"{code!r} is not a language of the interface; use one of {codes}")
+        raise ConfigError("error.config.unknown_language", code=repr(code), codes=codes)
     path = Path(path) if path is not None else CONFIG_PATH
     current = load_settings(path)  # also refuses a broken config file
     if current.ui.language == code:
@@ -436,5 +431,5 @@ def save_language(code: str, path: Path | str | None = None) -> None:
     except (tomllib.TOMLDecodeError, ValidationError):
         reloaded = None
     if reloaded != expected:
-        raise ConfigError(_unsafe_message(path))
+        raise _unsafe(path)
     _write_text(path, text)

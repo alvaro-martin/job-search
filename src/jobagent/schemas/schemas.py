@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from user_errors import CodedValueError
+
 
 class StrictModel(BaseModel):
     """Base class: unknown fields are rejected, so a typo in a JSON file fails loudly."""
@@ -74,7 +76,7 @@ class SalaryRange(StrictModel):
     @model_validator(mode="after")
     def check_min_not_above_max(self) -> "SalaryRange":
         if self.min is not None and self.max is not None and self.min > self.max:
-            raise ValueError("min cannot be greater than max")
+            raise CodedValueError("validation.salary_min_above_max")
         return self
 
 
